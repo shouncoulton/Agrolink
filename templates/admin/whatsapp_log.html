@@ -1,0 +1,172 @@
+{% extends "admin/_layout.html" %}
+{% import "admin/_pagination.html" as pg %}
+{% from 'components/icons.html' import icon %}
+
+{% block title %}WhatsApp Log — Admin — AgroLink{% endblock %}
+
+{% block admin_content %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6">
+  <div>
+    <p class="text-sm font-semibold text-leaf">Communications</p>
+    <h1 class="text-2xl font-bold text-gray-900">WhatsApp Notification Log</h1>
+    <p class="mt-1 text-xs text-gray-500">
+      Append-only log of all transactional WhatsApp attempts. Full phone numbers are permanently masked for privacy.
+    </p>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="text-xs text-gray-500 font-medium">
+      {{ pagination.total }} record{{ 's' if pagination.total != 1 else '' }}
+    </span>
+    <a href="{{ url_for('admin.whatsapp_test_send') }}" class="btn-primary text-xs py-2 px-3.5 inline-flex items-center gap-1.5 shadow-xs">
+      {{ icon('send', size=13) }}
+      <span>Send Test Message</span>
+    </a>
+  </div>
+</div>
+
+{# Filter bar #}
+<form method="get" class="card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+  <div>
+    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Status</label>
+    <select class="input text-xs w-full" name="status">
+      <option value="">All Statuses</option>
+      <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+      <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+      <option value="skipped" {% if status_filter == 'skipped' %}selected{% endif %}>Skipped (Link/Console)</option>
+    </select>
+  </div>
+
+  <div>
+    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">From Date</label>
+    <input class="input text-xs w-full py-1.5" type="date" name="date_from" value="{{ date_from }}">
+  </div>
+
+  <div>
+    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">To Date</label>
+    <input class="input text-xs w-full py-1.5" type="date" name="date_to" value="{{ date_to }}">
+  </div>
+
+  <div class="sm:col-span-2 flex items-end gap-2">
+    <button type="submit" class="btn-primary py-2 px-4 text-xs font-semibold flex-1 justify-center">
+      Filter Log
+    </button>
+    {% if status_filter or date_from or date_to %}
+      <a href="{{ url_for('admin.whatsapp_log') }}" class="btn-secondary py-2 px-3 text-xs font-semibold">
+        Reset
+      </a>
+    {% endif %}
+  </div>
+</form>
+
+{# Table of records #}
+<div class="card overflow-hidden">
+  {% if entries %}
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-xs">
+        <thead class="bg-gray-50/75">
+          <tr>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Date &amp; Time (UTC)</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Recipient (Masked)</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Type</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Provider</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Status</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Order</th>
+            <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase tracking-wider">Details / Message</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          {% for entry in entries %}
+            <tr class="hover:bg-gray-50/50 transition">
+              <td class="px-4 py-3 whitespace-nowrap text-gray-600 font-mono text-[11px]">
+                {{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap font-mono font-semibold text-gray-800">
+                {{ entry.to_number_masked }}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">
+                  {{ entry.type | replace('_', ' ') | title }}
+                </span>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap font-mono text-gray-600">
+                {{ entry.provider }}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                {% if entry.status == 'accepted' %}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    accepted
+                  </span>
+                {% elif entry.status == 'failed' %}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                    failed
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    skipped
+                  </span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                {% if entry.order_id %}
+                  <a href="{{ url_for('admin.order_detail', order_id=entry.order_id) }}" class="font-bold text-leaf hover:underline">
+                    #{{ entry.order_id }}
+                  </a>
+                {% else %}
+                  <span class="text-gray-400">—</span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 text-gray-600 max-w-md">
+                {% if entry.error %}
+                  <p class="text-red-700 font-semibold mb-1">
+                    Error{% if entry.error_code %} [{{ entry.error_code }}]{% endif %}: {{ entry.error }}
+                  </p>
+                {% endif %}
+                {% if entry.provider_message_id %}
+                  <p class="text-[10px] text-gray-400 font-mono mb-1 truncate">
+                    ID: {{ entry.provider_message_id }}
+                  </p>
+                {% endif %}
+                <details class="text-[11px] text-gray-700 cursor-pointer">
+                  <summary class="text-leaf hover:underline select-none">View message text</summary>
+                  <pre class="mt-1 p-2 bg-gray-50 rounded border border-gray-200 font-mono text-[10px] whitespace-pre-wrap max-h-36 overflow-y-auto">{{ entry.message }}</pre>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Pagination #}
+    {% if pagination.pages > 1 %}
+      <div class="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+        <div>
+          Showing page <span class="font-bold text-gray-800">{{ pagination.page }}</span> of <span class="font-bold text-gray-800">{{ pagination.pages }}</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.whatsapp_log', page=pagination.prev_num, status=status_filter, date_from=date_from, date_to=date_to) }}"
+               class="btn-secondary py-1 px-2.5 text-xs">Previous</a>
+          {% endif %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.whatsapp_log', page=pagination.next_num, status=status_filter, date_from=date_from, date_to=date_to) }}"
+               class="btn-secondary py-1 px-2.5 text-xs">Next</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div class="p-12 text-center text-gray-500 text-xs">
+      <div class="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
+        {{ icon('inbox', size=24) }}
+      </div>
+      <p class="font-bold text-gray-700 text-sm mb-1">No WhatsApp log records found</p>
+      <p class="text-gray-400">Outgoing payment alerts and admin test dispatches will be recorded here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

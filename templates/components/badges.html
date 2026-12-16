@@ -1,0 +1,130 @@
+{#
+  AgroLink Badge Macros
+  ─────────────────────────────────────────────────────────────────────────
+  All badges: icon + text, never color alone (WCAG 1.4.1).
+  Usage: {% from 'components/badges.html' import badge, order_status_badge,
+                  crop_status_badge, role_badge, stock_badge, payment_badge,
+                  deal_badge with context %}
+#}
+{% from 'components/icons.html' import icon %}
+
+{# ─── Generic badge() ────────────────────────────────────────────────────── #}
+{# variant: success | warning | danger | info | neutral | gold | earth | sky #}
+{% macro badge(text, variant='neutral', size='md', dot=false, icon_name=none, extra_cls='') %}
+{%- set v = {
+  'success': 'bg-leaf-100 text-leaf-dark border-leaf/20',
+  'warning': 'bg-gold-100 text-gold-text border-gold/20',
+  'danger':  'bg-danger-100 text-danger-700 border-danger/20',
+  'info':    'bg-sky-100 text-sky border-sky/20',
+  'neutral': 'bg-canvas text-inksoft border-bdr',
+  'gold':    'bg-gold-100 text-gold-text border-gold/30',
+  'earth':   'bg-earth-100 text-earth border-earth/20',
+  'sky':     'bg-sky-100 text-sky border-sky/20',
+  'purple':  'bg-purple-100 text-purple-800 border-purple-200',
+}.get(variant, 'bg-canvas text-inksoft border-bdr') -%}
+{%- set sz = 'badge-sm' if size == 'sm' else 'badge' -%}
+<span class="{{ sz }} {{ v }} {{ extra_cls }}">
+  {% if dot %}
+  <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+  {% elif icon_name %}
+  {{ icon(icon_name, size=11 if size=='sm' else 13) }}
+  {% endif %}
+  {{ text }}
+</span>
+{% endmacro %}
+
+{# ─── Order Status Badge ─────────────────────────────────────────────────── #}
+{% macro order_status_badge(status, size='md') %}
+{%- set s = (status or '')|lower -%}
+{%- if s == 'pending' -%}
+  {{ badge('Pending',   variant='warning', size=size, icon_name='clock',      dot=false) }}
+{%- elif s == 'confirmed' -%}
+  {{ badge('Confirmed', variant='info',    size=size, icon_name='check-circle',dot=false) }}
+{%- elif s == 'delivered' -%}
+  {{ badge('Delivered', variant='success', size=size, icon_name='check',       dot=false) }}
+{%- elif s in ['cancelled', 'canceled'] -%}
+  {{ badge('Cancelled', variant='neutral', size=size, icon_name='x-circle',    dot=false) }}
+{%- elif s == 'rejected' -%}
+  {{ badge('Rejected',  variant='danger',  size=size, icon_name='x-circle',    dot=false) }}
+{%- else -%}
+  {{ badge(status|capitalize, variant='neutral', size=size, dot=true) }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Fulfillment Badge ─────────────────────────────────────────────────── #}
+{% macro fulfillment_badge(fulfillment_type, size='md') %}
+{%- set f = (fulfillment_type or 'pickup')|lower -%}
+{%- if f == 'delivery' -%}
+  {{ badge('Delivery', variant='sky', size=size, icon_name='truck') }}
+{%- else -%}
+  {{ badge('Pickup',   variant='earth', size=size, icon_name='map-pin') }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Crop Status Badge ──────────────────────────────────────────────────── #}
+{% macro crop_status_badge(status, size='md') %}
+{%- set s = (status or '')|lower -%}
+{%- if s == 'growing' -%}
+  {{ badge('Growing',          variant='info',    size=size, icon_name='sprout', dot=false) }}
+{%- elif s == 'ready' -%}
+  {{ badge('Ready to Harvest', variant='success', size=size, icon_name='leaf',   dot=false) }}
+{%- elif s == 'harvested' -%}
+  {{ badge('Harvested',        variant='neutral', size=size, icon_name='check',  dot=false) }}
+{%- else -%}
+  {{ badge(status|capitalize, variant='neutral', size=size, dot=true) }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Role Badge ─────────────────────────────────────────────────────────── #}
+{% macro role_badge(role, size='md') %}
+{%- set r = (role or '')|lower -%}
+{%- if r == 'farmer' -%}
+  {{ badge('Farmer', variant='earth',  size=size, icon_name='tractor') }}
+{%- elif r == 'buyer' -%}
+  {{ badge('Buyer',  variant='sky',    size=size, icon_name='shopping-basket') }}
+{%- elif r == 'admin' -%}
+  {{ badge('Admin',  variant='purple', size=size, icon_name='shield-check') }}
+{%- else -%}
+  {{ badge(role|capitalize, variant='neutral', size=size) }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Stock Badge ────────────────────────────────────────────────────────── #}
+{% macro stock_badge(qty, low_threshold=50, size='md') %}
+{%- set q = qty|int if qty is not none else 0 -%}
+{%- if q <= 0 -%}
+  {{ badge('Out of Stock', variant='danger',  size=size, icon_name='x-circle') }}
+{%- elif q < low_threshold -%}
+  {{ badge('Low Stock',    variant='warning', size=size, icon_name='alert-triangle') }}
+{%- else -%}
+  {{ badge('In Stock',     variant='success', size=size, icon_name='check-circle') }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Payment Badge ──────────────────────────────────────────────────────── #}
+{% macro payment_badge(status, size='md') %}
+{%- set s = (status or 'unpaid')|lower -%}
+{%- if s == 'paid' -%}
+  {{ badge('Paid', variant='success', size=size, icon_name='check-circle') }}
+{%- elif s == 'pending' -%}
+  {{ badge('Processing', variant='warning', size=size, icon_name='clock') }}
+{%- elif s == 'unpaid' -%}
+  {{ badge('Unpaid', variant='warning', size=size, icon_name='clock') }}
+{%- elif s == 'failed' -%}
+  {{ badge('Failed', variant='danger', size=size, icon_name='x-circle') }}
+{%- elif s == 'refunded' -%}
+  {{ badge('Refunded', variant='purple', size=size, icon_name='arrow-left') }}
+{%- else -%}
+  {{ badge(status|capitalize, variant='neutral', size=size) }}
+{%- endif -%}
+{% endmacro %}
+
+{# ─── Deal / Savings Badge ───────────────────────────────────────────────── #}
+{% macro deal_badge(saving_text, size='md') %}
+{{ badge(saving_text, variant='gold', size=size, icon_name='trending-down') }}
+{% endmacro %}
+
+{# ─── Verified badge ─────────────────────────────────────────────────────── #}
+{% macro verified_badge(text='Verified', size='md') %}
+{{ badge(text, variant='success', size=size, icon_name='shield-check') }}
+{% endmacro %}

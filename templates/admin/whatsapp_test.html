@@ -1,0 +1,124 @@
+{% extends "admin/_layout.html" %}
+{% from 'components/icons.html' import icon %}
+
+{% block title %}Send WhatsApp Test Message — Admin — AgroLink{% endblock %}
+
+{% block admin_content %}
+<div class="max-w-2xl mx-auto space-y-6">
+
+  {# Header #}
+  <div class="flex items-center justify-between">
+    <div>
+      <a href="{{ url_for('admin.whatsapp_log') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-leaf hover:underline mb-2">
+        {{ icon('arrow-left', size=13) }}
+        <span>Back to WhatsApp Log</span>
+      </a>
+      <h1 class="text-2xl font-bold text-gray-900">Send Test WhatsApp Message</h1>
+      <p class="mt-1 text-xs text-gray-500">
+        Dispatch a simulated or live WhatsApp test message through the configured provider.
+      </p>
+    </div>
+  </div>
+
+  {# Instructions & Environment Notice #}
+  <div class="card p-5 bg-leaf-50/50 border-leaf-200/80 space-y-2.5 text-xs text-leaf-900">
+    <div class="flex items-center gap-2 font-bold text-leaf-950">
+      {{ icon('info', size=16, cls='text-leaf') }}
+      <span>Provider &amp; Safety Guidelines</span>
+    </div>
+    <ul class="list-disc list-inside space-y-1 text-leaf-800 leading-relaxed">
+      <li><strong>Rate Limited:</strong> Administrators are limited to <strong>5 test messages per hour</strong> to protect API quotas.</li>
+      <li><strong>Audit Logged:</strong> Every dispatch attempt is permanently recorded in the Admin Audit Log.</li>
+      <li><strong>Privacy Protection:</strong> Phone numbers are masked in all logs and reports.</li>
+      <li><strong>Meta Test Number Rule:</strong> If using Meta Cloud API with a sandbox/test number, recipients must first be verified in the Meta Developer Console, and the farmer must send a message to the test number within the last 24 hours to open the window.</li>
+    </ul>
+  </div>
+
+  {# Test Form #}
+  <div class="card p-6 space-y-5">
+    <form method="POST" action="{{ url_for('admin.whatsapp_test_send') }}" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label for="phone" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+          Recipient Phone Number (Sri Lanka)
+        </label>
+        <div class="relative">
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            required
+            placeholder="+94 77 123 4567 or 0771234567"
+            class="input w-full font-mono text-sm py-2.5 px-3.5"
+          >
+        </div>
+        <p class="mt-1 text-[11px] text-gray-500">
+          Enter an active Sri Lankan mobile / WhatsApp number (e.g. 077 123 4567 or +94771234567).
+        </p>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-3">
+        <a href="{{ url_for('admin.whatsapp_log') }}" class="btn-secondary py-2.5 px-4 text-xs font-semibold">
+          Cancel
+        </a>
+        <button type="submit" class="btn-primary py-2.5 px-5 text-xs font-bold inline-flex items-center gap-2 shadow-xs">
+          {{ icon('send', size=14) }}
+          <span>Dispatch Test Message</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {# Result Card #}
+  {% if result %}
+    <div class="card p-5 space-y-3 border-2 {% if result.ok or result.status == 'skipped' %}border-emerald-200 bg-emerald-50/40{% else %}border-red-200 bg-red-50/40{% endif %}">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider {% if result.ok or result.status == 'skipped' %}text-emerald-900{% else %}text-red-900{% endif %}">
+          Dispatch Result
+        </span>
+        <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold {% if result.status == 'accepted' %}bg-emerald-100 text-emerald-800{% elif result.status == 'skipped' %}bg-amber-100 text-amber-800{% else %}bg-red-100 text-red-800{% endif %}">
+          {{ result.status }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div>
+          <span class="text-gray-500 block">Provider</span>
+          <span class="font-mono font-semibold text-gray-800">{{ result.provider }}</span>
+        </div>
+        <div>
+          <span class="text-gray-500 block">Message ID</span>
+          <span class="font-mono text-gray-800 truncate block">{{ result.provider_message_id or '—' }}</span>
+        </div>
+      </div>
+
+      {% if friendly_error %}
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">
+            {{ icon('alert-circle', size=14, cls='text-amber-600') }}
+            <span>Meta API Guidance [Code {{ result.error_code }}]</span>
+          </p>
+          <p class="leading-relaxed">{{ friendly_error }}</p>
+        </div>
+      {% elif result.error %}
+        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
+          <p class="font-bold mb-0.5">Error Details:</p>
+          <p class="font-mono text-[11px]">{{ result.error }}</p>
+        </div>
+      {% endif %}
+
+      {% if result.wa_me_link %}
+        <div class="pt-2 border-t border-gray-200/60 flex items-center justify-between text-xs">
+          <span class="text-gray-600">Generated wa.me Link:</span>
+          <a href="{{ result.wa_me_link }}" target="_blank" rel="noopener noreferrer" class="font-bold text-leaf hover:underline inline-flex items-center gap-1">
+            <span>Open Link</span>
+            {{ icon('external-link', size=12) }}
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-app py-6 lg:py-10">
+  <div class="flex flex-col lg:flex-row gap-8">
+    <aside class="lg:w-64 shrink-0">
+      <div class="bg-leaf-950 text-white rounded-2xl p-4 lg:sticky lg:top-24 shadow-xl border border-leaf-900">
+        <nav class="space-y-4 text-xs" aria-label="Admin navigation">
+
+          {# ─── 1. OVERVIEW ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Overview</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.dashboard') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.dashboard' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Dashboard</span>
+              </a>
+              <a href="{{ url_for('admin.farmers_map') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.farmers_map' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Farmers Map</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 2. PEOPLE ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">People</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.users') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.users', 'admin.user_detail') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Users Directory</span>
+              </a>
+
+              <a href="{{ url_for('admin.verifications') }}"
+                class="flex items-center justify-between px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.verifications' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Verification</span>
+                {% if admin_pending_verifications_count and admin_pending_verifications_count > 0 %}
+                <span
+                  class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none bg-amber-500 text-ink rounded-full">
+                  {{ admin_pending_verifications_count }}
+                </span>
+                {% endif %}
+              </a>
+
+              <a href="{{ url_for('admin.data_requests') }}"
+                class="flex items-center justify-between px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.data_requests' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Data Requests (PDPA)</span>
+                {% if admin_open_data_requests_count and admin_open_data_requests_count > 0 %}
+                <span
+                  class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none bg-rose-500 text-white rounded-full">
+                  {{ admin_open_data_requests_count }}
+                </span>
+                {% endif %}
+              </a>
+            </div>
+          </div>
+
+          {# ─── 3. MARKETPLACE ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Marketplace</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.listings') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.listings' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Produce Listings</span>
+              </a>
+
+              <a href="{{ url_for('admin.listing_reports') }}"
+                class="flex items-center justify-between px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.listing_reports', 'admin.listing_report_detail') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Listing Reports</span>
+                {% if admin_open_reports_count and admin_open_reports_count > 0 %}
+                <span
+                  class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none bg-rose-500 text-white rounded-full">
+                  {{ admin_open_reports_count }}
+                </span>
+                {% endif %}
+              </a>
+
+              <a href="{{ url_for('admin.crops') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.crops' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Crops &amp; Harvests</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 4. COMMERCE (ORDERS & PAYMENTS) ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Commerce</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.orders') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.orders', 'admin.order_detail') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Orders Registry</span>
+              </a>
+              <a href="{{ url_for('admin.payments') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.payments', 'admin.payment_detail') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Payments &amp; Refunds</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 5. PRICING ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Pricing</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.prices') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.prices', 'admin.price_detail', 'admin.create_price', 'admin.edit_price') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Market Prices</span>
+              </a>
+              <a href="{{ url_for('admin.import_prices') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.import_prices', 'admin.confirm_import_prices') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Bulk CSV Import</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 6. REPORTS ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Reports</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.reports') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.reports', 'admin.exports', 'admin.reports_csv', 'admin.reports_print') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Reports &amp; Analytics</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 7. SETTINGS ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">Settings</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.settings') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.settings', 'admin.platform_settings') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Platform Settings</span>
+              </a>
+            </div>
+          </div>
+
+          {# ─── 8. SYSTEM ─── #}
+          <div>
+            <p class="text-[10px] uppercase font-bold tracking-[0.18em] text-leaf-300/80 px-2.5 mb-1.5">System</p>
+            <div class="space-y-0.5">
+              <a href="{{ url_for('admin.system_status') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.system_status' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Status &amp; Telemetry</span>
+              </a>
+              <a href="{{ url_for('admin.activity') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint == 'admin.activity' %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>Activity Audit Log</span>
+              </a>
+              <a href="{{ url_for('admin.whatsapp_log') }}"
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {% if request.endpoint in ('admin.whatsapp_log', 'admin.whatsapp_test_send') %}bg-white/15 text-white{% else %}text-leaf-100 hover:bg-white/10{% endif %}">
+                <span>WhatsApp Log</span>
+              </a>
+            </div>
+          </div>
+
+        </nav>
+
+        {# User Info Footer #}
+        <div class="border-t border-white/15 mt-5 pt-3 px-2">
+          <p class="text-[10px] text-leaf-300/80 uppercase font-semibold">Signed In</p>
+          <p class="text-xs font-bold truncate text-white">{{ current_user.name }}</p>
+          <span class="inline-block mt-1 text-[10px] font-semibold text-leaf-300 bg-white/10 px-2 py-0.5 rounded">
+            Administrator
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main-content" class="min-w-0 flex-1">{% block admin_content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

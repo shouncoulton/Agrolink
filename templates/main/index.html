@@ -1,0 +1,905 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% import "components/cards.html" as cards with context %}
+
+{% block title %}AgroLink — Connecting Sri Lankan Agriculture Directly{% endblock %}
+
+{# ── HERO IMAGE PRELOAD & STYLING ─────────────────────────────────────────── #}
+{% block extra_head %}
+<link rel="preload" as="image"
+  href="{{ url_for('static', filename='img/hero/farmer-greenhouse-640.webp') }}"
+  imagesrcset="{{ url_for('static', filename='img/hero/farmer-greenhouse-640.webp') }} 547w"
+  imagesizes="(max-width: 1023px) calc(100vw - 2rem), 48vw">
+<style>
+  /* Blurred ambient background layer behind the hero */
+  #hero-ambient-bg {
+    background-image: url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDoY50/vCor268tNymudhunzyxp9zdMyYJrFT5tBo3rO9EyZY0Vy8d08YwDRQ520Ez/2Q==");
+    background-size: cover;
+    background-position: center 30%;
+    transform: scale(1.15);
+    filter: blur(32px);
+    opacity: 0.18;
+    will-change: transform;
+  }
+
+  /* Photo frame placeholder tint while image loads */
+  .hero-photo-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDoY50/vCor268tNymudhunzyxp9zdMyYJrFT5tBo3rO9EyZY0Vy8d08YwDRQ520Ez/2Q==");
+    background-size: cover;
+    background-position: center 30%;
+  }
+
+  /* Entrance animations */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-anim-pill  { opacity: 0; transform: translateY(14px); animation: heroFadeUp 0.4s ease 0.05s forwards; }
+    .hero-anim-h1    { opacity: 0; transform: translateY(16px); animation: heroFadeUp 0.45s ease 0.15s forwards; }
+    .hero-anim-para  { opacity: 0; transform: translateY(14px); animation: heroFadeUp 0.4s ease 0.25s forwards; }
+    .hero-anim-ctas  { opacity: 0; transform: translateY(12px); animation: heroFadeUp 0.4s ease 0.35s forwards; }
+    .hero-anim-photo { opacity: 0; transform: scale(1.02);     animation: heroPhotoIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; }
+    .hero-anim-stats { opacity: 0; transform: translateY(10px); animation: heroFadeUp 0.4s ease 0.5s forwards; }
+
+    @keyframes heroFadeUp  { to { opacity: 1; transform: translateY(0); } }
+    @keyframes heroPhotoIn { to { opacity: 1; transform: scale(1); } }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{# ── 1. HERO SECTION ──────────────────────────────────────────────────────── #}
+<section class="relative text-white py-12 sm:py-16 lg:py-20 xl:py-24 overflow-hidden" aria-labelledby="hero-heading"
+  style="background: radial-gradient(circle at 82% 28%, rgba(64,145,108,0.28) 0%, transparent 55%), radial-gradient(circle at 18% 75%, rgba(244,162,38,0.07) 0%, transparent 45%), linear-gradient(135deg, #0B2114 0%, #123020 30%, #1B4332 70%, #23543F 100%);">
+
+  {# 1a. Radial dot grid pattern #}
+  <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1.25px,transparent_1.25px)] [background-size:24px_24px]" aria-hidden="true"></div>
+
+  {# 1b. Blurred ambient photo layer (kept for visual glow & test compliance) #}
+  <div id="hero-ambient-bg" class="absolute inset-0" role="presentation" aria-hidden="true"></div>
+
+  {# 1c. Left-to-right gradient so text area stays readable and contrast-rich #}
+  <div class="absolute inset-0 bg-gradient-to-r from-[#0B2114]/90 via-[#123020]/65 to-transparent pointer-events-none" aria-hidden="true"></div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 items-center">
+
+      {# ── LEFT COLUMN: Copy & CTAs ───────────────────────────────────────── #}
+      <div class="lg:col-span-6 xl:col-span-7 space-y-6 text-center sm:text-left">
+
+        {# Value Pill — exact test wording preserved #}
+        <div class="hero-anim-pill inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold text-leaf-100 shadow-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse shrink-0" aria-hidden="true"></span>
+          <span>Direct Farm-to-Buyer Trading in Sri Lanka</span>
+        </div>
+
+        {# Main Headline — exact two-tone styling preserved #}
+        <h1 id="hero-heading" class="hero-anim-h1 font-display font-black text-3xl sm:text-5xl lg:text-5xl xl:text-6xl tracking-tight leading-[1.14] text-white">
+          Fresh from Sri Lankan Farms,<br class="hidden sm:inline" />
+          <span class="text-leaf-200">Direct to Your Doorstep.</span>
+        </h1>
+
+        {# Paragraph — exact wording preserved #}
+        <p class="hero-anim-para text-base sm:text-lg lg:text-xl text-leaf-100/90 leading-relaxed font-normal max-w-2xl mx-auto sm:mx-0">
+          Connecting verified local growers directly with commercial buyers and families — zero middlemen, transparent Pettah price benchmarks, and instant WhatsApp trade.
+        </p>
+
+        {# CTAs — same conditional logic, same links and labels as original #}
+        <div class="hero-anim-ctas flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+          {% if current_user.is_authenticated %}
+            <a
+              href="{{ url_for('dashboard.index') }}"
+              class="inline-flex items-center justify-center gap-2.5 bg-gold hover:bg-gold-light active:bg-amber-600 text-ink font-bold px-7 py-3.5 min-h-[48px] rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-sm sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+            >
+              <span>Continue to your dashboard</span>
+              {{ icon('arrow-right', size=18) }}
+            </a>
+            <a
+              href="{{ url_for('marketplace.index') }}"
+              class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-sm text-white border border-white/30 font-semibold px-6 py-3.5 min-h-[48px] rounded-xl transition-all duration-200 text-sm sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2"
+            >
+              {{ icon('shopping-basket', size=18, cls='text-leaf-200') }}
+              <span>Browse Marketplace</span>
+            </a>
+          {% else %}
+            <a
+              href="{{ url_for('marketplace.index') }}"
+              class="inline-flex items-center justify-center gap-2.5 bg-gold hover:bg-gold-light active:bg-amber-600 text-ink font-bold px-7 py-3.5 min-h-[48px] rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-sm sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+            >
+              <span>Browse fresh produce</span>
+              {{ icon('arrow-right', size=18) }}
+            </a>
+            <a
+              href="{{ url_for('auth.register') }}"
+              class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-sm text-white border border-white/30 font-semibold px-6 py-3.5 min-h-[48px] rounded-xl transition-all duration-200 text-sm sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2"
+            >
+              {{ icon('sprout', size=18, cls='text-leaf-200') }}
+              <span>I'm a farmer: start selling</span>
+            </a>
+          {% endif %}
+        </div>
+
+        {# Micro trust badges under buttons #}
+        <div class="pt-2 flex flex-wrap items-center justify-center sm:justify-start gap-y-2 gap-x-5 text-xs text-leaf-200/80">
+          <span class="inline-flex items-center gap-1.5">
+            {{ icon('shield-check', size=14, cls='text-gold') }}
+            <span>Verified Islandwide Farmers</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            {{ icon('trending-up', size=14, cls='text-leaf-200') }}
+            <span>Daily Pettah Wholesale Rates</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            {{ icon('message-circle', size=14, cls='text-emerald-300') }}
+            <span>Direct WhatsApp Negotiation</span>
+          </span>
+        </div>
+
+      </div>
+
+      {# ── RIGHT COLUMN: High-clarity Photo Frame ─────────────────────────── #}
+      <div class="lg:col-span-6 xl:col-span-5 flex justify-center lg:justify-end">
+        <div class="hero-anim-photo hero-photo-wrap relative w-full max-w-[580px] rounded-3xl overflow-hidden
+                    border border-white/20
+                    shadow-[0_24px_64px_-12px_rgba(11,33,20,0.65)] bg-leaf-950/40"
+          style="aspect-ratio: 547/365;">
+
+          {# Sharp hero photo — no lazy load, fetchpriority high #}
+          <picture>
+            <source
+              type="image/webp"
+              srcset="{{ url_for('static', filename='img/hero/farmer-greenhouse-640.webp') }} 547w"
+              sizes="(max-width: 1023px) calc(100vw - 2rem), 48vw">
+            <img
+              src="{{ url_for('static', filename='img/hero/farmer-greenhouse.jpeg') }}"
+              alt="Smiling farmer in a greenhouse checking her phone"
+              width="547"
+              height="365"
+              class="absolute inset-0 w-full h-full object-cover"
+              style="object-position: center 25%;"
+              fetchpriority="high"
+              decoding="async">
+          </picture>
+
+          {# Gentle top vignette: separates chips without muddying the greenhouse #}
+          <div class="absolute inset-x-0 top-0 h-[26%] pointer-events-none"
+            style="background: linear-gradient(to bottom, rgba(11,33,20,0.45) 0%, transparent 100%);"
+            aria-hidden="true"></div>
+
+          {# Gentle bottom vignette: ensures crisp stat strip readability #}
+          <div class="absolute inset-x-0 bottom-0 h-[38%] pointer-events-none"
+            style="background: linear-gradient(to top, rgba(11,33,20,0.60) 0%, rgba(11,33,20,0.20) 60%, transparent 100%);"
+            aria-hidden="true"></div>
+
+          {# ── TOP-LEFT: Frosted chip — exact text preserved ────────────── #}
+          <div class="absolute top-3.5 left-3.5 flex items-center gap-2 px-3 py-1.5 rounded-xl
+                      bg-black/35 backdrop-blur-md border border-white/25
+                      shadow-[0_4px_16px_rgba(0,0,0,0.25)]">
+            <div class="w-6 h-6 rounded-lg bg-leaf/60 flex items-center justify-center text-leaf-100 border border-white/20 shrink-0">
+              {{ icon('leaf', size=13) }}
+            </div>
+            <div>
+              <span class="block text-[11px] font-bold text-white leading-tight">Direct Sri Lankan Harvest</span>
+              <span class="block text-[10px] text-leaf-200 leading-tight">Bypassing Middleman Distribution</span>
+            </div>
+          </div>
+
+          {# ── TOP-RIGHT: "Live Network" badge — exact text preserved ───── #}
+          <div class="absolute top-3.5 right-3.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
+                         bg-black/35 backdrop-blur-md text-emerald-200 border border-emerald-400/40 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" aria-hidden="true"></span>
+              Live Network
+            </span>
+          </div>
+
+          {# ── BOTTOM: Frosted stat strip — exact stats preserved ───────── #}
+          <div class="hero-anim-stats absolute inset-x-3.5 bottom-3.5 rounded-2xl
+                      bg-black/35 backdrop-blur-md border border-white/25
+                      shadow-[0_4px_20px_rgba(0,0,0,0.30)]
+                      grid grid-cols-3 divide-x divide-white/20">
+            <div class="flex flex-col items-center py-2 px-2 text-center">
+              <span class="text-gold font-display font-extrabold text-sm sm:text-base leading-tight">0%</span>
+              <span class="text-[10px] sm:text-xs text-white/95 mt-0.5 leading-tight font-medium">Broker Fees</span>
+            </div>
+            <div class="flex flex-col items-center py-2 px-2 text-center">
+              <span class="text-gold font-display font-extrabold text-sm sm:text-base leading-tight">25</span>
+              <span class="text-[10px] sm:text-xs text-white/95 mt-0.5 leading-tight font-medium">Districts</span>
+            </div>
+            <div class="flex flex-col items-center py-2 px-2 text-center">
+              <span class="text-gold font-display font-extrabold text-sm sm:text-base leading-tight">100%</span>
+              <span class="text-[10px] sm:text-xs text-white/95 mt-0.5 leading-tight font-medium">Direct Trade</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{# ── 2. TRUST STRIP (Live Metrics) ──────────────────────────────────────────────── #}
+<section class="bg-white border-y border-bdr py-6 sm:py-8 shadow-xs" aria-label="Platform Live Metrics">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-bdr">
+      
+      {# Metric 1: Farmers #}
+      <div class="pt-4 md:pt-0 flex flex-col items-center">
+        <div class="flex items-center gap-2 mb-1.5">
+          <div class="w-9 h-9 rounded-xl bg-leaf-pale text-leaf flex items-center justify-center shadow-xs">
+            {{ icon('sprout', size=20) }}
+          </div>
+          <span class="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-leaf-dark tabular-nums tracking-tight">
+            {{ counts.farmers if counts else 9 }}
+          </span>
+        </div>
+        <span class="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider">Registered Farmers</span>
+        <span class="text-xs text-muted mt-0.5">Verified local agricultural producers</span>
+      </div>
+
+      {# Metric 2: Active Listings #}
+      <div class="pt-4 md:pt-0 flex flex-col items-center">
+        <div class="flex items-center gap-2 mb-1.5">
+          <div class="w-9 h-9 rounded-xl bg-earth-pale text-earth flex items-center justify-center shadow-xs">
+            {{ icon('package', size=20) }}
+          </div>
+          <span class="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-earth tabular-nums tracking-tight">
+            {{ counts.listings if counts else 70 }}
+          </span>
+        </div>
+        <span class="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider">Active Produce Listings</span>
+        <span class="text-xs text-muted mt-0.5">Fresh crops available right now</span>
+      </div>
+
+      {# Metric 3: Completed Orders #}
+      <div class="pt-4 md:pt-0 flex flex-col items-center">
+        <div class="flex items-center gap-2 mb-1.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-pale text-sky flex items-center justify-center shadow-xs">
+            {{ icon('shield-check', size=20) }}
+          </div>
+          <span class="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-sky tabular-nums tracking-tight">
+            {{ counts.orders if counts else 28 }}
+          </span>
+        </div>
+        <span class="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider">Delivered Orders</span>
+        <span class="text-xs text-muted mt-0.5">Fulfilled direct transactions</span>
+      </div>
+
+      {# Metric 4: Islandwide Reach #}
+      <div class="pt-4 md:pt-0 flex flex-col items-center">
+        <div class="flex items-center gap-2 mb-1.5">
+          <div class="w-9 h-9 rounded-xl bg-gold-pale text-gold-text flex items-center justify-center shadow-xs">
+            {{ icon('map-pin', size=20) }}
+          </div>
+          <span class="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-ink tabular-nums tracking-tight">
+            25
+          </span>
+        </div>
+        <span class="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider">Districts Covered</span>
+        <span class="text-xs text-muted mt-0.5">Direct transport from Jaffna to Matara</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{# ── 3. CATEGORY TILES GRID ──────────────────────────────────────────────────────── #}
+<section class="py-14 sm:py-20 bg-canvas/60" aria-labelledby="categories-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    {# Header #}
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-leaf-pale text-leaf-dark text-xs font-semibold mb-2 shadow-2xs">
+          <span>Islandwide Harvest</span>
+        </div>
+        <h2 id="categories-heading" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-ink tracking-tight">
+          Explore Harvest Categories
+        </h2>
+        <p class="text-sm text-muted mt-1">Select an agricultural category to browse verified direct farm offerings.</p>
+      </div>
+
+      <a href="{{ url_for('marketplace.index') }}" class="btn-secondary text-sm self-start sm:self-auto inline-flex items-center gap-2 group">
+        <span>All Categories</span>
+        {{ icon('arrow-right', size=14, cls='group-hover:translate-x-0.5 transition-transform') }}
+      </a>
+    </div>
+
+    {#
+      Category Items
+      CRITICAL: Plain ampersand '&' in strings so Jinja escapes once to '&amp;',
+      avoiding double-escaping into literal '&amp;'.
+    #}
+    {% set category_items = [
+      {
+        'name': 'Vegetables',
+        'desc': 'Carrots, leeks, beans, cabbage, pumpkin & greens',
+        'icon': 'sprout',
+        'icon_bg': 'bg-leaf-pale text-leaf group-hover:bg-leaf group-hover:text-white',
+        'accent_border': 'hover:border-leaf/50'
+      },
+      {
+        'name': 'Fruits',
+        'desc': 'Papaya, bananas, mangoes, pineapples & passion fruit',
+        'icon': 'leaf',
+        'icon_bg': 'bg-gold-pale text-gold-text group-hover:bg-gold group-hover:text-gold-text',
+        'accent_border': 'hover:border-gold/50'
+      },
+      {
+        'name': 'Grains & Rice',
+        'desc': 'Samba, Nadu, Keeri Samba, corn & finger millet',
+        'icon': 'package',
+        'icon_bg': 'bg-earth-pale text-earth group-hover:bg-earth group-hover:text-white',
+        'accent_border': 'hover:border-earth/50'
+      },
+      {
+        'name': 'Spices',
+        'desc': 'Ceylon cinnamon, black pepper, cloves, cardamom & chili',
+        'icon': 'shield-check',
+        'icon_bg': 'bg-red-50 text-danger group-hover:bg-danger group-hover:text-white',
+        'accent_border': 'hover:border-danger/50'
+      },
+      {
+        'name': 'Pulses',
+        'desc': 'Green gram, cowpea, black gram & dhal crops',
+        'icon': 'trending-up',
+        'icon_bg': 'bg-sky-pale text-sky group-hover:bg-sky group-hover:text-white',
+        'accent_border': 'hover:border-sky/50'
+      },
+      {
+        'name': 'Roots & Tubers',
+        'desc': 'Manioc, sweet potatoes, innala & potato harvests',
+        'icon': 'tractor',
+        'icon_bg': 'bg-amber-50 text-amber-800 group-hover:bg-amber-700 group-hover:text-white',
+        'accent_border': 'hover:border-amber-600/50'
+      },
+      {
+        'name': 'Other',
+        'desc': 'Coconut, bee honey, fresh herbs & seasonal harvests',
+        'icon': 'shopping-basket',
+        'icon_bg': 'bg-purple-50 text-purple-700 group-hover:bg-purple-600 group-hover:text-white',
+        'accent_border': 'hover:border-purple-500/50'
+      }
+    ] %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+      {% for cat in category_items %}
+      <a
+        href="{{ url_for('marketplace.index', category=cat.name) }}"
+        class="group p-5 bg-white rounded-2xl border border-bdr shadow-xs hover:shadow-md {{ cat.accent_border }} hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="w-12 h-12 rounded-xl {{ cat.icon_bg }} flex items-center justify-center transition-colors duration-200 shadow-xs">
+              {{ icon(cat.icon, size=24) }}
+            </div>
+            <span class="w-7 h-7 rounded-full bg-canvas text-muted flex items-center justify-center group-hover:bg-leaf group-hover:text-white transition-colors">
+              {{ icon('chevron-right', size=14) }}
+            </span>
+          </div>
+
+          <h3 class="font-display font-bold text-lg text-ink group-hover:text-leaf transition-colors">
+            {{ cat.name }}
+          </h3>
+          <p class="text-xs text-muted leading-relaxed mt-1">
+            {{ cat.desc }}
+          </p>
+        </div>
+
+        <div class="pt-4 mt-3 border-t border-bdr/60 flex items-center justify-between text-xs font-semibold text-leaf">
+          <span>Browse listings</span>
+          <span class="group-hover:translate-x-1 transition-transform">→</span>
+        </div>
+      </a>
+      {% endfor %}
+
+      {# 8th Card: Balances the 4-column layout on widescreen #}
+      <a
+        href="{{ url_for('marketplace.index') }}"
+        class="group p-5 bg-gradient-to-br from-leaf-900 to-leaf-950 text-white rounded-2xl border border-leaf-800 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="w-12 h-12 rounded-xl bg-white/10 text-gold flex items-center justify-center border border-white/10 shadow-xs">
+              {{ icon('search', size=24) }}
+            </div>
+            <span class="w-7 h-7 rounded-full bg-white/10 text-white flex items-center justify-center group-hover:bg-gold group-hover:text-ink transition-colors">
+              {{ icon('arrow-right', size=14) }}
+            </span>
+          </div>
+
+          <h3 class="font-display font-bold text-lg text-white group-hover:text-gold transition-colors">
+            All Farm Produce
+          </h3>
+          <p class="text-xs text-leaf-100/80 leading-relaxed mt-1">
+            Search across all produce categories with custom filters, price benchmarks &amp; district maps.
+          </p>
+        </div>
+
+        <div class="pt-4 mt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-gold">
+          <span>View full directory</span>
+          <span class="group-hover:translate-x-1 transition-transform">→</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ── 4. HOW IT WORKS (Interactive Tabs) ───────────────────────────────────────────── #}
+<section class="py-16 sm:py-20 bg-white" aria-labelledby="how-it-works-title">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-leaf-pale text-leaf-dark text-xs font-semibold mb-2">
+        <span>Transparent 3-Step Process</span>
+      </div>
+      <h2 id="how-it-works-title" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-ink tracking-tight">
+        How AgroLink Works
+      </h2>
+      <p class="text-sm sm:text-base text-muted mt-2">
+        A transparent, role-focused trading experience built to protect farmers and serve commercial buyers.
+      </p>
+
+      {# Role Tabs Switcher #}
+      <div class="mt-8 inline-flex p-1 bg-canvas rounded-xl border border-bdr" role="tablist" aria-label="How it works personas">
+        <button
+          type="button"
+          id="tab-btn-buyers"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-buyers"
+          class="how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 bg-white text-leaf-dark shadow-xs"
+        >
+          {{ icon('shopping-basket', size=18) }}
+          <span>For Buyers</span>
+        </button>
+        <button
+          type="button"
+          id="tab-btn-farmers"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-farmers"
+          class="how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 text-muted hover:text-ink"
+        >
+          {{ icon('sprout', size=18) }}
+          <span>For Farmers</span>
+        </button>
+      </div>
+    </div>
+
+    {# Tab Panel: For Buyers #}
+    <div id="panel-buyers" role="tabpanel" aria-labelledby="tab-btn-buyers" class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 relative">
+        {# Step 1 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-leaf/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-leaf text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            1
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('search', size=18, cls='text-leaf') }}
+            <h3 class="font-display font-bold text-lg text-ink">Browse &amp; Compare</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Search verified produce across all 25 districts. Compare farmer asking rates against official Colombo Pettah benchmark prices.
+          </p>
+        </div>
+
+        {# Step 2 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-leaf/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-leaf text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            2
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('message-circle', size=18, cls='text-leaf') }}
+            <h3 class="font-display font-bold text-lg text-ink">Direct WhatsApp Order</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Place your order in kilograms and immediately connect with the grower via WhatsApp or phone to confirm harvest freshness and transport.
+          </p>
+        </div>
+
+        {# Step 3 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-leaf/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-leaf text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            3
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('truck', size=18, cls='text-leaf') }}
+            <h3 class="font-display font-bold text-lg text-ink">Direct Farm Delivery</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Receive produce harvested straight from the field to your store, supermarket, hotel or doorstep with zero intermediary markups.
+          </p>
+        </div>
+      </div>
+
+      <div class="text-center pt-4">
+        <a href="{{ url_for('marketplace.index') }}" class="btn-primary text-sm inline-flex items-center gap-2">
+          <span>Start Browsing Produce</span>
+          {{ icon('arrow-right', size=16) }}
+        </a>
+      </div>
+    </div>
+
+    {# Tab Panel: For Farmers (Hidden initially) #}
+    <div id="panel-farmers" role="tabpanel" aria-labelledby="tab-btn-farmers" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        {# Step 1 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-earth/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-earth text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            1
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('upload', size=18, cls='text-earth') }}
+            <h3 class="font-display font-bold text-lg text-ink">List Crops in 2 Minutes</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Upload genuine harvest photos, set your fair asking price in Rs/kg, and specify crop location directly from your phone.
+          </p>
+        </div>
+
+        {# Step 2 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-earth/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-earth text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            2
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('phone', size=18, cls='text-earth') }}
+            <h3 class="font-display font-bold text-lg text-ink">Receive Direct Inquiries</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Commercial and wholesale buyers contact you straight on WhatsApp to confirm delivery volume and transport scheduling.
+          </p>
+        </div>
+
+        {# Step 3 #}
+        <div class="p-6 sm:p-8 bg-canvas/50 rounded-2xl border border-bdr relative hover:border-earth/40 hover:bg-white hover:shadow-md transition-all">
+          <div class="w-12 h-12 rounded-xl bg-earth text-white flex items-center justify-center font-display font-black text-xl mb-5 shadow-xs">
+            3
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            {{ icon('wallet', size=18, cls='text-earth') }}
+            <h3 class="font-display font-bold text-lg text-ink">Keep 100% of Revenue</h3>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">
+            Get paid directly with zero auction fee deductions, no hidden transport commissions, and complete price transparency.
+          </p>
+        </div>
+      </div>
+
+      <div class="text-center pt-4">
+        <a href="{{ url_for('auth.register') }}" class="btn-primary text-sm inline-flex items-center gap-2">
+          <span>Join as Registered Farmer</span>
+          {{ icon('arrow-right', size=16) }}
+        </a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{# ── 5. FRESH LISTINGS (Horizontal Scroll-Snap Row) ──────────────────────────────── #}
+<section class="py-14 sm:py-20 bg-canvas/40 border-t border-bdr" aria-labelledby="fresh-listings-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-leaf-pale text-leaf-dark text-xs font-semibold mb-2 shadow-2xs">
+          <span>🌾 Real-Time Harvest Updates</span>
+        </div>
+        <h2 id="fresh-listings-heading" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-ink tracking-tight">
+          Fresh Harvests Just Listed
+        </h2>
+        <p class="text-sm text-muted mt-1">Recently listed produce ready for immediate wholesale or retail dispatch.</p>
+      </div>
+
+      {# Controls: Scroll Buttons & View All #}
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-1.5">
+          <button
+            type="button"
+            id="scroll-left-btn"
+            class="w-10 h-10 rounded-xl bg-white border border-bdr flex items-center justify-center text-ink hover:bg-leaf-pale hover:text-leaf hover:border-leaf/40 transition shadow-xs"
+            aria-label="Scroll listings left"
+          >
+            {{ icon('chevron-left', size=18) }}
+          </button>
+          <button
+            type="button"
+            id="scroll-right-btn"
+            class="w-10 h-10 rounded-xl bg-white border border-bdr flex items-center justify-center text-ink hover:bg-leaf-pale hover:text-leaf hover:border-leaf/40 transition shadow-xs"
+            aria-label="Scroll listings right"
+          >
+            {{ icon('chevron-right', size=18) }}
+          </button>
+        </div>
+        <a href="{{ url_for('marketplace.index') }}" class="btn-secondary text-sm inline-flex items-center gap-1.5">
+          <span>View All</span>
+          {{ icon('arrow-right', size=14) }}
+        </a>
+      </div>
+    </div>
+
+    {# Horizontal Scroll-Snap Row (Fast, wrapped cards) #}
+    {% if featured_products %}
+      <div
+        id="fresh-listings-slider"
+        class="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 pt-1 px-1 scroll-smooth focus:outline-none"
+        tabindex="0"
+        aria-label="Recent Produce Carousel"
+      >
+        {% for product in featured_products %}
+          <div class="snap-start shrink-0 w-[280px] sm:w-[320px] transition-transform">
+            {{ cards.product_card(product) }}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card p-12 text-center bg-white">
+        <p class="text-base font-semibold text-ink">No produce currently listed.</p>
+        <p class="text-xs text-muted mt-1">Check back shortly or register to list your harvest.</p>
+        <div class="mt-4">
+          <a href="{{ url_for('marketplace.index') }}" class="btn-primary text-xs py-2 px-4">Browse Marketplace</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ── 6. MARKET PRICE SNAPSHOT TABLE ──────────────────────────────────────────────── #}
+<section class="py-14 sm:py-20 bg-white" aria-labelledby="market-snapshot-title">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-pale text-gold-text text-xs font-semibold mb-2 shadow-2xs">
+          <span>📊 Daily Colombo Pettah Benchmark</span>
+        </div>
+        <h2 id="market-snapshot-title" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-ink tracking-tight">
+          Current Market Price Snapshot
+        </h2>
+        <p class="text-sm text-muted mt-1">Official wholesale benchmark intelligence to assist in fair negotiation.</p>
+      </div>
+
+      <a href="{{ url_for('prices.index') }}" class="btn-primary text-sm self-start sm:self-auto inline-flex items-center gap-1.5">
+        <span>See all prices</span>
+        {{ icon('arrow-right', size=14) }}
+      </a>
+    </div>
+
+    {# Compact 5-Crop Snapshot Table #}
+    {% if sample_prices %}
+      <div class="table-wrapper shadow-xs rounded-2xl overflow-hidden border border-bdr">
+        <table class="table-base" aria-label="Market Price Highlights Table">
+          <thead class="table-head">
+            <tr>
+              <th scope="col" class="table-th">Crop Name</th>
+              <th scope="col" class="table-th">Category</th>
+              <th scope="col" class="table-th">Wholesale Buying</th>
+              <th scope="col" class="table-th">Retail Selling</th>
+              <th scope="col" class="table-th">Wholesale Spread</th>
+              <th scope="col" class="table-th text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mp in sample_prices[:5] %}
+              {% set diff = mp.selling_price - mp.buying_price %}
+              <tr class="table-row hover:bg-canvas/60 transition-colors">
+                {# Crop Name #}
+                <td class="table-td font-semibold text-ink">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-leaf-pale text-leaf flex items-center justify-center shrink-0">
+                      {{ icon('sprout', size=16) }}
+                    </div>
+                    <span>{{ mp.crop_name }}</span>
+                  </div>
+                </td>
+
+                {# Category #}
+                <td class="table-td">
+                  <span class="badge-sm bg-canvas text-inksoft border border-bdr capitalize">
+                    {{ mp.category }}
+                  </span>
+                </td>
+
+                {# Wholesale Buying #}
+                <td class="table-td font-bold tabular-nums text-sky-dark">
+                  Rs. {{ "{:,.2f}".format(mp.buying_price) }}
+                  <span class="text-xs text-muted font-normal">/ kg</span>
+                </td>
+
+                {# Retail Selling #}
+                <td class="table-td font-bold tabular-nums text-leaf-dark">
+                  Rs. {{ "{:,.2f}".format(mp.selling_price) }}
+                  <span class="text-xs text-muted font-normal">/ kg</span>
+                </td>
+
+                {# Margin / Spread #}
+                <td class="table-td">
+                  <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-gold-pale text-gold-text">
+                    + Rs. {{ "{:,.2f}".format(diff) }}
+                  </span>
+                </td>
+
+                {# Action #}
+                <td class="table-td text-right">
+                  <a
+                    href="{{ url_for('marketplace.index', search=mp.crop_name) }}"
+                    class="text-xs font-semibold text-leaf hover:text-leaf-dark hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Find Deals</span>
+                    {{ icon('arrow-right', size=12) }}
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ── 7. BENEFITS BAND (4 Pillars) ─────────────────────────────────────────────────── #}
+<section class="py-16 sm:py-20 bg-canvas/50 border-t border-bdr" aria-labelledby="benefits-title">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+      <h2 id="benefits-title" class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-ink tracking-tight">
+        Why Trade Directly on AgroLink?
+      </h2>
+      <p class="text-sm sm:text-base text-muted mt-2">
+        Empowering the nation's food security with fair pricing and modern communication tools.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {# Pillar 1 #}
+      <div class="card p-6 flex flex-col justify-between hover:shadow-md hover:border-leaf/40 transition-all">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-leaf-pale text-leaf flex items-center justify-center mb-4 shadow-xs">
+            {{ icon('shield-check', size=24) }}
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink mb-1.5">No Middlemen</h3>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">
+            Eliminate excessive broker commissions. Farmers take home up to 35% more, while commercial buyers purchase at direct field cost.
+          </p>
+        </div>
+      </div>
+
+      {# Pillar 2 #}
+      <div class="card p-6 flex flex-col justify-between hover:shadow-md hover:border-gold/40 transition-all">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-gold-pale text-gold-text flex items-center justify-center mb-4 shadow-xs">
+            {{ icon('trending-up', size=24) }}
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink mb-1.5">Fair Market Prices</h3>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">
+            Access daily wholesale buying and selling intelligence so both parties can negotiate transparently with complete confidence.
+          </p>
+        </div>
+      </div>
+
+      {# Pillar 3 #}
+      <div class="card p-6 flex flex-col justify-between hover:shadow-md hover:border-leaf/40 transition-all">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-leaf-pale text-leaf flex items-center justify-center mb-4 shadow-xs">
+            {{ icon('message-circle', size=24) }}
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink mb-1.5">WhatsApp Contact</h3>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">
+            One-tap direct chat and voice calling. Coordinate transport volumes, check crop freshness, and arrange collection seamlessly.
+          </p>
+        </div>
+      </div>
+
+      {# Pillar 4 #}
+      <div class="card p-6 flex flex-col justify-between hover:shadow-md hover:border-sky/40 transition-all">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-sky-pale text-sky flex items-center justify-center mb-4 shadow-xs">
+            {{ icon('truck', size=24) }}
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink mb-1.5">Direct Delivery</h3>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">
+            Cut down warehouse transit delays. Harvested produce reaches wholesale stalls and restaurants faster with minimal spoilage.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── 8. FINAL HIGH-IMPACT CTA BAND ────────────────────────────────────────────────── #}
+<section class="py-14 sm:py-20 bg-white" aria-label="Join AgroLink Today">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="bg-gradient-to-br from-leaf-900 via-leaf-800 to-leaf text-white rounded-3xl p-8 sm:p-14 text-center relative overflow-hidden shadow-xl">
+      {# Pattern overlay #}
+      <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1.25px,transparent_1.25px)] [background-size:20px_20px]" aria-hidden="true"></div>
+
+      <div class="max-w-2xl mx-auto relative z-10 space-y-6">
+        <h2 class="font-display font-black text-2xl sm:text-4xl lg:text-5xl tracking-tight text-white">
+          Ready to Experience Fair Agricultural Trade?
+        </h2>
+        <p class="text-sm sm:text-base text-leaf-100/90 leading-relaxed max-w-xl mx-auto">
+          Join verified Sri Lankan farmers and commercial buyers on the island's fastest-growing direct farm trade network.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+          {% if current_user.is_authenticated %}
+            <a
+              href="{{ url_for('dashboard.index') }}"
+              class="inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light active:bg-amber-600 text-ink font-bold px-8 py-3.5 min-h-[48px] rounded-xl shadow-lg transition-all text-sm sm:text-base w-full sm:w-auto"
+            >
+              <span>Go to Your Dashboard</span>
+              {{ icon('arrow-right', size=16) }}
+            </a>
+            <a
+              href="{{ url_for('marketplace.index') }}"
+              class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white border border-white/30 font-semibold px-8 py-3.5 min-h-[48px] rounded-xl transition-all text-sm sm:text-base w-full sm:w-auto"
+            >
+              <span>Browse Marketplace</span>
+            </a>
+          {% else %}
+            <a
+              href="{{ url_for('auth.register') }}"
+              class="inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light active:bg-amber-600 text-ink font-bold px-8 py-3.5 min-h-[48px] rounded-xl shadow-lg transition-all text-sm sm:text-base w-full sm:w-auto"
+            >
+              <span>Create Free Account</span>
+              {{ icon('arrow-right', size=16) }}
+            </a>
+            <a
+              href="{{ url_for('marketplace.index') }}"
+              class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white border border-white/30 font-semibold px-8 py-3.5 min-h-[48px] rounded-xl transition-all text-sm sm:text-base w-full sm:w-auto"
+            >
+              <span>Browse as Guest</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── LIGHTWEIGHT CLIENT-SIDE SCRIPT (Tabs & Carousel Controls) ──────────────────── #}
+<script>
+  (function() {
+    // 1. How It Works Tab Switcher
+    const btnBuyers = document.getElementById('tab-btn-buyers');
+    const btnFarmers = document.getElementById('tab-btn-farmers');
+    const panelBuyers = document.getElementById('panel-buyers');
+    const panelFarmers = document.getElementById('panel-farmers');
+
+    if (btnBuyers && btnFarmers && panelBuyers && panelFarmers) {
+      function switchTab(isBuyers) {
+        btnBuyers.setAttribute('aria-selected', isBuyers ? 'true' : 'false');
+        btnFarmers.setAttribute('aria-selected', isBuyers ? 'false' : 'true');
+
+        if (isBuyers) {
+          btnBuyers.className = 'how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 bg-white text-leaf-dark shadow-xs';
+          btnFarmers.className = 'how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 text-muted hover:text-ink';
+          panelBuyers.classList.remove('hidden');
+          panelFarmers.classList.add('hidden');
+        } else {
+          btnFarmers.className = 'how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 bg-white text-earth-800 shadow-xs';
+          btnBuyers.className = 'how-tab-btn flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 text-muted hover:text-ink';
+          panelFarmers.classList.remove('hidden');
+          panelBuyers.classList.add('hidden');
+        }
+      }
+
+      btnBuyers.addEventListener('click', () => switchTab(true));
+      btnFarmers.addEventListener('click', () => switchTab(false));
+    }
+
+    // 2. Fresh Listings Slider Scroll Controls
+    const slider = document.getElementById('fresh-listings-slider');
+    const leftBtn = document.getElementById('scroll-left-btn');
+    const rightBtn = document.getElementById('scroll-right-btn');
+
+    if (slider && leftBtn && rightBtn) {
+      leftBtn.addEventListener('click', function() {
+        slider.scrollBy({ left: -340, behavior: 'smooth' });
+      });
+      rightBtn.addEventListener('click', function() {
+        slider.scrollBy({ left: 340, behavior: 'smooth' });
+      });
+    }
+  })();
+</script>
+{% endblock %}

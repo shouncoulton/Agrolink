@@ -1,0 +1,1094 @@
+{% extends "base.html" %}
+{% import "components/cards.html" as cards with context %}
+{% from "components/ui.html" import price_compare_bar %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}{{ product.name }} — AgroLink Sri Lanka{% endblock %}
+
+{% block extra_head %}
+{% if current_user.is_authenticated and product.farmer and product.farmer.latitude and product.farmer.longitude and maps_enabled %}
+<meta name="maps-browser-key" content="{{ maps_browser_key }}">
+<meta name="maps-map-id" content="{{ maps_map_id }}">
+{% endif %}
+<style>
+  /* Lightbox modal animation */
+  #image-lightbox[aria-hidden="false"] {
+    display: flex;
+  }
+  #image-lightbox[aria-hidden="true"] {
+    display: none;
+  }
+
+  /* No-scrollbar utility for horizontal scroll-snap */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-canvas min-h-screen pb-24 md:pb-16">
+
+  {# ─── 1. BREADCRUMBS (Marketplace > Category > Product) ────────────────── #}
+  <nav class="bg-white border-b border-bdr py-3" aria-label="Breadcrumb">
+    <div class="container-app">
+      <ol class="flex items-center flex-wrap gap-2 text-xs text-muted">
+        <li>
+          <a href="{{ url_for('main.home') }}" class="hover:text-leaf transition-colors flex items-center gap-1">
+            {{ icon('home', size=13) }}
+            <span>Home</span>
+          </a>
+        </li>
+        <li class="text-muted/50" aria-hidden="true">
+          {{ icon('chevron-right', size=12) }}
+        </li>
+        <li>
+          <a href="{{ url_for('marketplace.index') }}" class="hover:text-leaf transition-colors font-medium">
+            Marketplace
+          </a>
+        </li>
+        <li class="text-muted/50" aria-hidden="true">
+          {{ icon('chevron-right', size=12) }}
+        </li>
+        <li>
+          <a href="{{ url_for('marketplace.index', category=product.category) }}" class="hover:text-leaf transition-colors font-medium">
+            {{ product.category }}
+          </a>
+        </li>
+        <li class="text-muted/50" aria-hidden="true">
+          {{ icon('chevron-right', size=12) }}
+        </li>
+        <li class="text-ink font-semibold truncate max-w-[200px] sm:max-w-md" aria-current="page">
+          {{ product.name }}
+        </li>
+      </ol>
+    </div>
+  </nav>
+
+  {# ─── 2. TWO-COLUMN PRODUCT HERO ───────────────────────────────────────── #}
+  <main class="container-app pt-6 sm:pt-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+
+      {# ── LEFT COLUMN: High-Res Image with Click-to-Zoom Lightbox ────────── #}
+      <div class="lg:col-span-6 space-y-4">
+        <div class="card overflow-hidden bg-white border border-bdr shadow-sm relative group">
+          <div class="relative aspect-[4/3] sm:aspect-square lg:aspect-[4/3] w-full bg-canvas flex items-center justify-center overflow-hidden">
+            {% if product.thumbnail_url or product.display_image_url %}
+              <img
+                id="main-product-img"
+                src="{{ product.thumbnail_url or product.display_image_url }}"
+                alt="{{ product.name }}"
+                loading="eager"
+                onerror="this.onerror=null; this.src='/static/images/categories/{{ (product.category or 'other')|lower|replace('&', '')|replace(' ', '') }}.svg'; this.classList.add('p-12', 'opacity-60');"
+                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            {% else %}
+              <div class="w-full h-full bg-leaf-50 flex items-center justify-center">
+                {{ icon('sprout', size=80, cls='text-leaf/30') }}
+              </div>
+            {% endif %}
+
+            {# Overlay Badges #}
+            <div class="absolute top-3 left-3 flex flex-wrap gap-2 z-10 pointer-events-none">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/95 backdrop-blur-xs text-ink border border-bdr/60 shadow-2xs">
+                {{ product.category }}
+              </span>
+
+              {% if product.is_deal %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-gold text-gold-text shadow-2xs">
+                  {{ icon('star', size=12, cls='fill-current') }}
+                  <span>Deal</span>
+                </span>
+              {% endif %}
+
+              {% if product.offers_delivery %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-2xs">
+                  {{ icon('truck', size=12) }}
+                  <span>Delivery available</span>
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="absolute top-3 right-3 z-10 pointer-events-none">
+              {% if product.quantity_kg <= 0 or not product.is_available %}
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-danger text-white shadow-2xs">
+                  {{ icon('x-circle', size=12) }}
+                  <span>Out of stock</span>
+                </span>
+              {% elif product.is_low_stock %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-danger-50 text-danger-700 border border-danger/20 shadow-2xs">
+                  {{ icon('clock', size=12) }}
+                  <span>Low stock</span>
+                </span>
+              {% endif %}
+            </div>
+
+            {# Click to zoom trigger button #}
+            <button
+              type="button"
+              id="open-lightbox-btn"
+              class="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ink/75 hover:bg-ink text-white text-xs font-semibold backdrop-blur-sm shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Enlarge produce image in full screen modal"
+            >
+              {{ icon('search', size=14) }}
+              <span>Click to zoom</span>
+            </button>
+          </div>
+        </div>
+
+        {# ── FARMER LOCATION MAP ────────────────────────────────────────── #}
+        {% if current_user.is_authenticated %}
+          {% if product.farmer and product.farmer.latitude is not none and product.farmer.longitude is not none %}
+            <div id="farmer_map" class="card p-5 bg-white border border-bdr shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg bg-leaf-pale text-leaf flex items-center justify-center shrink-0">
+                    {{ icon('map-pin', size=16) }}
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-sm text-ink">Field Location</h3>
+                    <p class="text-xs text-muted">{{ product.farmer.district or product.farmer.location or product.location or 'Sri Lanka' }}</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  {% if product.distance_str %}
+                    <span class="inline-flex items-center text-xs font-semibold text-leaf-dark bg-leaf-50 px-2 py-0.5 rounded border border-leaf/20 block mb-0.5">
+                      approx. {{ product.distance_str }} away
+                    </span>
+                  {% endif %}
+                  {% if product.farmer.location_updated_at %}
+                    <span class="text-[11px] text-muted block">
+                      Location last updated {{ time_ago(product.farmer.location_updated_at) }}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="relative w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-50 shadow-inner">
+                <div id="farmer-pin-map" class="w-full h-[220px] sm:h-[260px]"></div>
+                <div id="farmer-pin-skeleton" class="absolute inset-0 bg-gray-100 flex flex-col items-center justify-center gap-2 {% if not maps_enabled %}hidden{% endif %}">
+                  <div class="animate-spin h-6 w-6 border-2 border-leaf border-t-transparent rounded-full"></div>
+                  <span class="text-xs text-muted">Loading map...</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1 text-xs">
+                <div class="flex items-center gap-3">
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query={{ product.farmer.latitude }},{{ product.farmer.longitude }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-leaf hover:text-leaf-dark font-semibold inline-flex items-center gap-1"
+                  >
+                    <span>Open in Google Maps</span>
+                    {{ icon('external-link', size=13) }}
+                  </a>
+                  <span class="text-muted/40">•</span>
+                  <a
+                    href="https://www.google.com/maps/dir/?api=1&destination={{ product.farmer.latitude }},{{ product.farmer.longitude }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-leaf hover:text-leaf-dark font-semibold inline-flex items-center gap-1"
+                  >
+                    <span>Get directions</span>
+                    {{ icon('arrow-up-right', size=13) }}
+                  </a>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            {# Authenticated, but farmer has not set a pin #}
+            <div id="farmer_map" class="card p-5 bg-white border border-bdr shadow-xs space-y-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                  {{ icon('map-pin', size=16) }}
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-sm text-ink">Field Location</h3>
+                  <p class="text-xs text-muted">{{ product.farmer.district or product.farmer.location or product.location or 'Sri Lanka' }}</p>
+                </div>
+              </div>
+              <div class="p-5 rounded-xl border border-dashed border-bdr bg-canvas text-center space-y-1">
+                <p class="text-xs font-semibold text-ink">Farmer has not set a map location yet</p>
+                <p class="text-[11px] text-muted">Harvest pickup and transport arrangements can be confirmed directly upon order confirmation.</p>
+              </div>
+            </div>
+          {% endif %}
+        {% else %}
+          {# GUEST VIEW: Privacy rule: district only, prompt to login, NO coordinates in HTML source #}
+          <div id="farmer_map" class="card p-5 bg-white border border-bdr shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-leaf-pale text-leaf flex items-center justify-center shrink-0">
+                  {{ icon('map-pin', size=16) }}
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-sm text-ink">Field Location</h3>
+                  <p class="text-xs text-muted">{{ product.farmer.district or product.farmer.location or product.location or 'Sri Lanka' }}</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold text-muted bg-canvas px-2.5 py-0.5 rounded-full border border-bdr">
+                District View
+              </span>
+            </div>
+            <div class="p-6 rounded-xl border border-dashed border-bdr bg-canvas text-center space-y-2">
+              <div class="w-9 h-9 rounded-full bg-white shadow-2xs flex items-center justify-center text-muted mx-auto">
+                {{ icon('lock', size=16) }}
+              </div>
+              <p class="text-xs text-muted max-w-xs mx-auto">
+                Exact harvest location coordinates and interactive map directions are protected.
+              </p>
+              <div class="pt-1">
+                <a
+                  href="{{ url_for('auth.login', next=request.path) }}"
+                  class="btn-primary text-xs py-1.5 px-3.5 inline-flex items-center gap-1.5"
+                >
+                  {{ icon('lock', size=13) }}
+                  <span>Log in to see the map</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        {# ── DELIVERY INFO ROW ── #}
+        {% if product.offers_delivery %}
+          <div class="card p-4 bg-white border border-leaf/30 shadow-xs text-xs flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-leaf-pale text-leaf flex items-center justify-center shrink-0">
+              {{ icon('truck', size=18) }}
+            </div>
+            <div>
+              <span class="font-bold text-ink block">Direct Delivery Available</span>
+              <span class="text-muted">Farmer offers door-to-door or warehouse transport. Quotes calculated at checkout.</span>
+            </div>
+          </div>
+        {% elif product.delivery_options %}
+          <div class="card p-4 bg-white border border-bdr text-xs flex items-center gap-3">
+            {{ icon('truck', size=18, cls='text-leaf shrink-0') }}
+            <div>
+              <span class="font-semibold text-ink block">Direct Delivery Available</span>
+              <span class="text-muted">{{ product.delivery_options }}</span>
+            </div>
+          </div>
+        {% else %}
+          <div class="hidden" data-feature="delivery-info" aria-hidden="true"></div>
+        {% endif %}
+      </div>
+
+      {# ── RIGHT COLUMN: Info, Pricing, Purchase & Role-Aware Actions ──────── #}
+      <div class="lg:col-span-6 space-y-6">
+
+        {# Category, District, and Title #}
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5 mb-2.5">
+            <a
+              href="{{ url_for('marketplace.index', category=product.category) }}"
+              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-leaf-pale text-leaf-dark hover:bg-leaf hover:text-white transition-colors"
+            >
+              {{ product.category }}
+            </a>
+
+            <div class="flex items-center gap-1 text-xs text-muted">
+              {{ icon('map-pin', size=13, cls='text-leaf shrink-0') }}
+              <span>{{ product.location or (product.farmer.location or product.farmer.district) or 'Sri Lanka' }}</span>
+            </div>
+
+            {% if product.created_at %}
+              <div class="flex items-center gap-1 text-xs text-muted">
+                <span class="text-muted/40" aria-hidden="true">•</span>
+                <span>Listed {{ product.created_at.strftime('%b %d, %Y') }}</span>
+              </div>
+            {% endif %}
+          </div>
+
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-ink tracking-tight leading-snug">
+            {{ product.name }}
+          </h1>
+        </div>
+
+        {# ── PRICE & STOCK HIGHLIGHT CARD ─────────────────────────────────── #}
+        <div class="card p-5 sm:p-6 bg-white border border-bdr shadow-xs space-y-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-bdr">
+            <div>
+              <span class="text-xs uppercase tracking-wider text-muted font-semibold block">
+                Farm-Gate Asking Rate
+              </span>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="font-display font-black text-3xl sm:text-4xl text-leaf-dark tracking-tight">
+                  LKR {{ "{:,.2f}".format(product.price_per_kg) if (product.price_per_kg % 1 != 0) else "{:,.0f}".format(product.price_per_kg) }}
+                </span>
+                <span class="text-sm font-semibold text-muted">/ kg</span>
+
+                {% if product.is_deal %}
+                  <span class="ml-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-gold text-gold-text">
+                    {{ icon('star', size=11, cls='fill-current') }}
+                    <span>Direct Deal</span>
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+
+            {# Stock available numerical indicator #}
+            <div class="text-right">
+              <span class="text-xs uppercase tracking-wider text-muted font-semibold block">
+                Available Stock
+              </span>
+              <span class="font-sans font-bold text-lg sm:text-xl text-ink block mt-0.5">
+                {{ "{:,.0f}".format(product.quantity_kg) }} kg ready
+              </span>
+            </div>
+          </div>
+
+          {# Stock Progress Bar Indicator #}
+          {% set stock_val = product.quantity_kg if product.quantity_kg is defined else 0 %}
+          {# Progress reference: 500kg represents full bar #}
+          {% set stock_pct = [[(stock_val / 500.0 * 100)|round, 5]|max, 100]|min %}
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-medium text-muted mb-1.5">
+              <span>Supply Availability</span>
+              {% if stock_val <= 0 or not product.is_available %}
+                <span class="text-danger font-semibold">Out of Stock</span>
+              {% elif stock_val <= 50 %}
+                <span class="text-danger font-semibold">Limited Batch ({{ "{:,.0f}".format(stock_val) }} kg left)</span>
+              {% else %}
+                <span class="text-leaf font-semibold">Healthy Batch ({{ "{:,.0f}".format(stock_val) }} kg available)</span>
+              {% endif %}
+            </div>
+
+            <div class="w-full h-2.5 bg-canvas rounded-full overflow-hidden border border-bdr/60">
+              <div
+                class="h-full rounded-full transition-all duration-500 {% if stock_val <= 0 or not product.is_available %}bg-danger w-full opacity-40{% elif stock_val <= 50 %}bg-danger{% else %}bg-leaf{% endif %}"
+                style="width: {{ stock_pct if stock_val > 0 else 100 }}%;"
+                role="progressbar"
+                aria-valuenow="{{ stock_val }}"
+                aria-valuemin="0"
+                aria-valuemax="500"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        {# ── 5. MARKET COMPARISON CARD (Range Bar & Plain Text) ───────────── #}
+        {% if product.market_benchmark %}
+          {% set mb = product.market_benchmark %}
+          <div class="card p-5 bg-gradient-to-br from-white via-white to-leaf-pale/20 border border-leaf/20 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                {{ icon('trending-down', size=16, cls='text-leaf') }}
+                <h3 class="font-display font-bold text-sm text-ink">Market Price Benchmark</h3>
+              </div>
+              <span class="text-[11px] font-semibold text-muted bg-white px-2 py-0.5 rounded border border-bdr">
+                Pettah Wholesale Data
+              </span>
+            </div>
+
+            {# Plain-language text comparison #}
+            {% if product.price_per_kg < mb.selling_price %}
+              {% set savings = mb.selling_price - product.price_per_kg %}
+              <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-leaf-50 text-leaf-dark border border-leaf/20 text-xs font-semibold">
+                {{ icon('check-circle', size=14, cls='text-leaf shrink-0') }}
+                <span>LKR {{ "{:,.0f}".format(savings) }} below the retail price ({{ product.below_market_pct }}% direct saving)</span>
+              </div>
+            {% else %}
+              <div class="text-xs text-muted">
+                Asking rate is positioned close to official retail benchmark averages.
+              </div>
+            {% endif %}
+
+            {# Reusable Horizontal Market Price Compare Bar #}
+            <div class="pt-2">
+              {{ price_compare_bar(product.price_per_kg, mb.buying_price, mb.selling_price) }}
+            </div>
+          </div>
+        {% endif %}
+
+        {# ── DESCRIPTION ─────────────────────────────────────────────────── #}
+        {% if product.description %}
+          <div class="space-y-1.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Quality &amp; Harvest Notes</h3>
+            <div class="p-4 rounded-2xl bg-white border border-bdr text-sm text-inksoft leading-relaxed whitespace-pre-line">
+              {{ product.description }}
+            </div>
+          </div>
+        {% endif %}
+
+        {# ── 4. ROLE-AWARE ACTIONS (Desktop Purchase Panel) ─────────────────── #}
+        <div class="card p-5 bg-white border border-bdr shadow-xs space-y-3 sticky top-24 z-20">
+          <div class="flex items-center justify-between text-xs text-muted">
+            <span class="font-semibold text-ink">Purchase &amp; Trade Action</span>
+            <span>Direct Farm Agreement</span>
+          </div>
+
+          {# Role 1: Authenticated Buyer #}
+          {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+            {% if product.is_available and product.quantity_kg > 0 %}
+              <a
+                href="{{ url_for('orders.place_order', product_id=product.id) }}"
+                class="btn-primary w-full py-3.5 text-base font-semibold shadow-md inline-flex items-center justify-center gap-2"
+                id="desktop-order-btn"
+              >
+                {{ icon('shopping-basket', size=18) }}
+                <span>Order Now</span>
+              </a>
+              <p class="text-[11px] text-center text-muted">
+                Secure inquiry-backed ordering. Payment and delivery arranged directly with grower.
+              </p>
+            {% else %}
+              {# Out of Stock State #}
+              <button
+                type="button"
+                disabled
+                class="w-full py-3.5 rounded-xl bg-canvas text-muted font-semibold border border-bdr cursor-not-allowed text-center"
+              >
+                Currently Out of Stock
+              </button>
+              <p class="text-xs text-danger text-center font-medium">
+                The grower has depleted available stock for this listing. Please check back shortly.
+              </p>
+            {% endif %}
+
+          {# Role 2: Unauthenticated Guest #}
+          {% elif not current_user.is_authenticated %}
+            {% if product.is_available and product.quantity_kg > 0 %}
+              <div class="space-y-2">
+                <a
+                  href="{{ url_for('auth.login', next=request.path) }}"
+                  class="btn-primary w-full py-3.5 text-base font-semibold shadow-md inline-flex items-center justify-center gap-2"
+                >
+                  {{ icon('lock', size=18) }}
+                  <span>Log in to Order</span>
+                </a>
+                <p class="text-xs text-center text-muted">
+                  Sign in or <a href="{{ url_for('auth.register') }}" class="text-leaf font-bold hover:underline">create a free account</a> to order produce directly from verified farmers.
+                </p>
+              </div>
+            {% else %}
+              <button disabled class="w-full py-3.5 rounded-xl bg-canvas text-muted font-semibold border border-bdr cursor-not-allowed text-center">
+                Currently Out of Stock
+              </button>
+              <p class="text-xs text-muted text-center">
+                This item is currently out of stock. <a href="{{ url_for('auth.login', next=request.path) }}" class="text-leaf font-semibold hover:underline">Sign in</a> to save and track growers.
+              </p>
+            {% endif %}
+
+          {# Role 3: Owner Farmer (The crop belongs to this farmer) #}
+          {% elif current_user.is_authenticated and current_user.role == 'farmer' and current_user.id == product.farmer_id %}
+            <div class="space-y-3">
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-leaf-pale text-leaf-dark text-xs font-semibold w-full">
+                {{ icon('user', size=14) }}
+                <span>You are viewing your own listed crop</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <a
+                  href="{{ url_for('marketplace.edit_product', product_id=product.id) }}"
+                  class="btn-secondary py-3 text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  {{ icon('edit', size=15) }}
+                  <span>Edit Listing</span>
+                </a>
+
+                <button
+                  type="button"
+                  id="open-delete-modal-btn"
+                  class="btn-danger-outline py-3 text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  {{ icon('trash', size=15) }}
+                  <span>Remove</span>
+                </button>
+              </div>
+            </div>
+
+          {# Role 4: Different Farmer #}
+          {% elif current_user.is_authenticated and current_user.role == 'farmer' %}
+            <div class="p-3.5 rounded-xl bg-sky-50 border border-sky/20 text-sky-dark text-xs flex items-start gap-2.5">
+              {{ icon('info', size=16, cls='shrink-0 mt-0.5') }}
+              <div>
+                <span class="font-bold block">Only buyers can place orders</span>
+                <span class="text-inksoft">You are signed in as a registered farmer. Switch to a buyer profile to purchase wholesale produce.</span>
+              </div>
+            </div>
+
+          {# Other Roles (e.g. Admin) #}
+          {% else %}
+            <a
+              href="{{ url_for('orders.place_order', product_id=product.id) }}"
+              class="btn-secondary w-full py-3 text-sm font-semibold text-center"
+            >
+              Order Produce
+            </a>
+          {% endif %}
+        </div>
+
+                  {% if current_user.is_authenticated and current_user.id != product.farmer_id %}
+            <div class="pt-2 text-right">
+              <button
+                type="button"
+                id="open-report-modal-btn"
+                class="inline-flex items-center gap-1.5 text-xs text-muted hover:text-danger font-medium transition-colors"
+                title="Report misleading, duplicate or inappropriate content"
+              >
+                {{ icon('flag', size=13, cls='shrink-0') }}
+                <span>Report this listing</span>
+              </button>
+            </div>
+          {% endif %}
+
+        {# ── 6. VERIFIED FARMER CARD ──────────────────────────────────────── #}
+        <div class="card p-5 sm:p-6 bg-gradient-to-br from-white via-white to-earth-pale/20 border border-bdr shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              {# Avatar #}
+              <div class="w-14 h-14 rounded-full bg-earth-pale text-earth flex items-center justify-center overflow-hidden border-2 border-white shadow-xs shrink-0">
+                {% if product.farmer.profile_image_url %}
+                  <img src="{{ product.farmer.profile_image_url }}" alt="{{ product.farmer.name }}" class="w-full h-full object-cover" />
+                {% else %}
+                  <span class="font-display font-bold text-xl text-earth">{{ product.farmer.name[0].upper() }}</span>
+                {% endif %}
+              </div>
+
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-ink leading-snug">
+                    {{ product.farmer.name }}
+                  </h3>
+                  {% if product.farmer and product.farmer.is_verified %}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-leaf-pale text-leaf-dark border border-leaf/20">
+                    {{ icon('shield-check', size=12, cls='text-leaf') }}
+                    <span>Verified</span>
+                  </span>
+                  {% endif %}
+                </div>
+
+                {% if product.farmer.farm_name %}
+                  <p class="text-xs font-semibold text-earth flex items-center gap-1 mt-0.5">
+                    {{ icon('store', size=13) }}
+                    <span>{{ product.farmer.farm_name }}</span>
+                  </p>
+                {% endif %}
+
+                <p class="text-xs text-muted flex items-center gap-1 mt-0.5">
+                  {{ icon('map-pin', size=12, cls='text-leaf') }}
+                  <span>{{ product.farmer.district or product.farmer.location or 'Sri Lanka' }}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {# Farmer Bio if available #}
+          {% if product.farmer.bio %}
+            <blockquote class="text-xs text-muted italic bg-white/90 p-3 rounded-xl border border-bdr leading-relaxed">
+              "{{ product.farmer.bio }}"
+            </blockquote>
+          {% endif %}
+
+          {# Farmer Statistics #}
+          <div class="grid grid-cols-3 gap-2 py-3 border-t border-b border-bdr text-xs text-center">
+            <div>
+              <span class="text-muted block text-[11px]">District</span>
+              <span class="font-semibold text-ink truncate block mt-0.5">
+                {{ product.farmer.district or product.farmer.location or 'Sri Lanka' }}
+              </span>
+            </div>
+            <div>
+              <span class="text-muted block text-[11px]">Member Since</span>
+              <span class="font-semibold text-ink block mt-0.5">
+                {{ product.farmer.created_at.strftime('%b %Y') if product.farmer.created_at else '2024' }}
+              </span>
+            </div>
+            <div>
+              <span class="text-muted block text-[11px]">Active Crops</span>
+              <span class="font-bold text-leaf block mt-0.5">
+                {{ product.farmer.active_products_count }} active
+              </span>
+            </div>
+          </div>
+
+          {# Secondary Contact Buttons (Authenticated Only; NEVER leak to guests) #}
+          {% if current_user.is_authenticated %}
+            {% set phone = product.farmer.phone if product.farmer else none %}
+            {% set whatsapp = product.farmer.whatsapp_number or phone if product.farmer else none %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {% if whatsapp %}
+                <a
+                  href="https://wa.me/{{ whatsapp | replace(' ', '') | replace('-', '') | replace('+', '') }}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary h-11 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 border-leaf/30 text-leaf hover:bg-leaf hover:text-white"
+                  aria-label="Contact farmer {{ product.farmer.name }} on WhatsApp"
+                >
+                  {{ icon('whatsapp', size=17) }}
+                  <span>Contact on WhatsApp</span>
+                </a>
+              {% endif %}
+
+              {% if phone %}
+                <a
+                  href="tel:{{ phone }}"
+                  class="btn-secondary h-11 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  aria-label="Call farmer {{ product.farmer.name }}"
+                >
+                  {{ icon('phone', size=16) }}
+                  <span>Call Farmer</span>
+                </a>
+              {% endif %}
+            </div>
+          {% else %}
+            {# GUEST VIEW: NO phone or whatsapp exposed #}
+            <div class="pt-1">
+              <a
+                href="{{ url_for('auth.login', next=request.path) }}"
+                class="btn-secondary w-full h-11 text-xs font-semibold inline-flex items-center justify-center gap-2 text-muted hover:text-leaf"
+              >
+                {{ icon('lock', size=14) }}
+                <span>Log in to reveal farmer contact information</span>
+              </a>
+            </div>
+          {% endif %}
+        </div>
+
+      </div>
+
+    </div>
+
+    {# ─── 8. RELATED PRODUCTS (Horizontal Scroll-Snap Row) ───────────────── #}
+    {% if related %}
+      <section class="mt-16 sm:mt-20 pt-10 border-t border-bdr" aria-labelledby="related-produce-heading">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-leaf-pale text-leaf-dark text-xs font-semibold mb-1.5">
+              <span>More in {{ product.category }}</span>
+            </div>
+            <h2 id="related-produce-heading" class="font-display font-extrabold text-xl sm:text-2xl text-ink tracking-tight">
+              Related Farm Produce
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                id="related-scroll-left"
+                class="w-9 h-9 rounded-xl bg-white border border-bdr flex items-center justify-center text-ink hover:bg-leaf-pale hover:text-leaf transition shadow-xs"
+                aria-label="Scroll related produce left"
+              >
+                {{ icon('chevron-left', size=16) }}
+              </button>
+              <button
+                type="button"
+                id="related-scroll-right"
+                class="w-9 h-9 rounded-xl bg-white border border-bdr flex items-center justify-center text-ink hover:bg-leaf-pale hover:text-leaf transition shadow-xs"
+                aria-label="Scroll related produce right"
+              >
+                {{ icon('chevron-right', size=16) }}
+              </button>
+            </div>
+
+            <a
+              href="{{ url_for('marketplace.index', category=product.category) }}"
+              class="text-xs sm:text-sm font-semibold text-leaf hover:underline flex items-center gap-1"
+            >
+              <span>View All {{ product.category }}</span>
+              {{ icon('arrow-right', size=14) }}
+            </a>
+          </div>
+        </div>
+
+        {# Scroll-Snap Row #}
+        <div
+          id="related-scroll-container"
+          class="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 pt-1 px-1 scroll-smooth no-scrollbar focus:outline-none"
+          tabindex="0"
+          aria-label="Related Produce Carousel"
+        >
+          {% for rp in related %}
+            <div class="snap-start shrink-0 w-[270px] sm:w-[300px]">
+              {{ cards.product_card(rp) }}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+  </main>
+
+  {# ─── 3. MOBILE STICKY BOTTOM ACTION BAR ───────────────────────────────── #}
+  <div class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-bdr px-4 py-3 shadow-lg flex items-center justify-between gap-3">
+    <div>
+      <span class="text-[10px] uppercase font-bold text-muted block">Direct Price</span>
+      <div class="flex items-baseline gap-1">
+        <span class="font-display font-black text-lg text-leaf-dark">
+          LKR {{ "{:,.2f}".format(product.price_per_kg) if (product.price_per_kg % 1 != 0) else "{:,.0f}".format(product.price_per_kg) }}
+        </span>
+        <span class="text-[11px] text-muted">/ kg</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+        {% if product.is_available and product.quantity_kg > 0 %}
+          <a
+            href="{{ url_for('orders.place_order', product_id=product.id) }}"
+            class="btn-primary text-sm py-2.5 px-5 font-semibold shadow-sm inline-flex items-center gap-1.5"
+          >
+            {{ icon('shopping-basket', size=16) }}
+            <span>Order Now</span>
+          </a>
+        {% else %}
+          <button disabled class="btn-secondary text-xs py-2 px-3 opacity-60 cursor-not-allowed">
+            Out of Stock
+          </button>
+        {% endif %}
+      {% elif not current_user.is_authenticated %}
+        <a
+          href="{{ url_for('auth.login', next=request.path) }}"
+          class="btn-primary text-sm py-2.5 px-4 font-semibold shadow-sm inline-flex items-center gap-1.5"
+        >
+          {{ icon('lock', size=14) }}
+          <span>Log in to Order</span>
+        </a>
+      {% elif current_user.role == 'farmer' and current_user.id == product.farmer_id %}
+        <a
+          href="{{ url_for('marketplace.edit_product', product_id=product.id) }}"
+          class="btn-secondary text-xs py-2.5 px-3 font-semibold"
+        >
+          Edit Listing
+        </a>
+      {% else %}
+        <span class="text-xs text-muted font-medium">Buyer account required</span>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{# ─── LIGHTBOX MODAL (Image Zoom, Keyboard Accessible) ───────────────────── #}
+<div
+  id="image-lightbox"
+  class="fixed inset-0 z-50 bg-ink/80 backdrop-blur-md hidden items-center justify-center p-4 sm:p-6"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+  aria-label="Produce image zoom view"
+>
+  <div class="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center justify-center">
+    {# Close button #}
+    <button
+      type="button"
+      id="close-lightbox-btn"
+      class="absolute -top-12 right-0 sm:right-2 text-white hover:text-leaf-pale p-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition"
+      aria-label="Close zoom modal"
+    >
+      {{ icon('x', size=24) }}
+    </button>
+
+    {# Large Image #}
+    <div class="rounded-2xl overflow-hidden shadow-2xl bg-black max-w-full max-h-[80vh] flex items-center justify-center">
+      <img
+        id="lightbox-target-img"
+        src="{{ product.display_image_url }}"
+        alt="{{ product.name }} full view"
+        class="max-w-full max-h-[80vh] object-contain"
+      />
+    </div>
+
+    <p class="text-xs text-white/80 mt-3 text-center">
+      {{ product.name }} · {{ product.category }} (Press <kbd class="px-1.5 py-0.5 bg-white/20 rounded">Esc</kbd> to close)
+    </p>
+  </div>
+</div>
+
+
+{# ─── REPORT LISTING MODAL ──────────────────────────────────────────────── #}
+{% if current_user.is_authenticated and current_user.id != product.farmer_id %}
+<div
+  id="report-listing-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="report-modal-title"
+  aria-hidden="true"
+>
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-bdr animate-in fade-in zoom-in duration-200">
+    <div class="flex items-center justify-between pb-3 border-b border-bdr mb-4">
+      <div class="flex items-center gap-2 text-ink font-bold">
+        {{ icon('flag', size=18, cls='text-danger') }}
+        <h3 id="report-modal-title" class="text-base font-display">Report Listing</h3>
+      </div>
+      <button type="button" id="close-report-modal-btn" class="text-muted hover:text-ink text-sm font-bold p-1">✕</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('marketplace.report_product', product_id=product.id) }}" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label for="report-reason" class="block text-xs font-semibold text-inksoft mb-1.5">Reason for reporting <span class="text-danger">*</span></label>
+        <select id="report-reason" name="reason" required class="input text-sm w-full">
+          <option value="">Select a reason...</option>
+          <option value="misleading_price">Misleading or inaccurate price</option>
+          <option value="wrong_or_fake_photo">Wrong or fake photo</option>
+          <option value="prohibited_item">Prohibited or illegal item</option>
+          <option value="spam">Spam or duplicate listing</option>
+          <option value="other">Other issue</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="report-details" class="block text-xs font-semibold text-inksoft mb-1.5">Details (optional, max 500 chars)</label>
+        <textarea
+          id="report-details"
+          name="details"
+          maxlength="500"
+          rows="3"
+          placeholder="Provide additional details to help our moderation team investigate..."
+          class="input text-sm w-full resize-none"
+        ></textarea>
+        <p class="text-[11px] text-muted text-right mt-1"><span id="report-char-count">0</span>/500 characters</p>
+      </div>
+
+      <div class="p-3 bg-canvas rounded-xl text-xs text-muted leading-relaxed">
+        Your report is anonymous. The seller will never see your name or contact details.
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" id="cancel-report-btn" class="btn-secondary text-xs py-2 px-4">Cancel</button>
+        <button type="submit" class="btn-danger text-xs py-2 px-4 font-semibold">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ─── REMOVE LISTING CONFIRMATION MODAL (Farmer Owner Only) ─────────────── #}
+{% if current_user.is_authenticated and current_user.role == 'farmer' and current_user.id == product.farmer_id %}
+  <div
+    id="delete-confirm-modal"
+    class="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs hidden items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="delete-modal-title"
+  >
+    <div class="card p-6 sm:p-8 bg-white max-w-md w-full rounded-3xl shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-danger-50 text-danger flex items-center justify-center">
+        {{ icon('trash', size=22) }}
+      </div>
+
+      <div>
+        <h3 id="delete-modal-title" class="font-display font-bold text-xl text-ink">
+          Remove Produce Listing?
+        </h3>
+        <p class="text-sm text-muted mt-1 leading-relaxed">
+          Are you sure you want to remove <strong>{{ product.name }}</strong> from the marketplace? It will immediately stop appearing in search results and cannot receive new buyer orders.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-3 border-t border-bdr">
+        <button
+          type="button"
+          id="cancel-delete-btn"
+          class="btn-secondary text-sm py-2 px-4"
+        >
+          Cancel
+        </button>
+
+        <form method="POST" action="{{ url_for('marketplace.delete_product', product_id=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button
+            type="submit"
+            class="btn-danger text-sm py-2 px-4 shadow-sm"
+          >
+            Yes, Remove Listing
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<script>
+  // ─── LIGHTBOX INTERACTION (Keyboard Accessible) ─────────────────────────
+  const openLightboxBtn = document.getElementById('open-lightbox-btn');
+  const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+  const lightboxModal = document.getElementById('image-lightbox');
+
+  function openLightbox() {
+    if (!lightboxModal) return;
+    lightboxModal.classList.remove('hidden');
+    lightboxModal.classList.add('flex');
+    lightboxModal.setAttribute('aria-hidden', 'false');
+    closeLightboxBtn?.focus();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!lightboxModal) return;
+    lightboxModal.classList.add('hidden');
+    lightboxModal.classList.remove('flex');
+    lightboxModal.setAttribute('aria-hidden', 'true');
+    openLightboxBtn?.focus();
+    document.body.style.overflow = '';
+  }
+
+  openLightboxBtn?.addEventListener('click', openLightbox);
+  closeLightboxBtn?.addEventListener('click', closeLightbox);
+  lightboxModal?.addEventListener('click', function(e) {
+    if (e.target === lightboxModal) closeLightbox();
+  });
+
+  // ─── DELETE CONFIRMATION MODAL ──────────────────────────────────────────
+  const openDeleteBtn = document.getElementById('open-delete-modal-btn');
+  const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+  const deleteModal = document.getElementById('delete-confirm-modal');
+
+  function openDeleteDialog() {
+    if (!deleteModal) return;
+    deleteModal.classList.remove('hidden');
+    deleteModal.classList.add('flex');
+    deleteModal.setAttribute('aria-hidden', 'false');
+    cancelDeleteBtn?.focus();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDeleteDialog() {
+    if (!deleteModal) return;
+    deleteModal.classList.add('hidden');
+    deleteModal.classList.remove('flex');
+    deleteModal.setAttribute('aria-hidden', 'true');
+    openDeleteBtn?.focus();
+    document.body.style.overflow = '';
+  }
+
+  openDeleteBtn?.addEventListener('click', openDeleteDialog);
+  cancelDeleteBtn?.addEventListener('click', closeDeleteDialog);
+  deleteModal?.addEventListener('click', function(e) {
+    if (e.target === deleteModal) closeDeleteDialog();
+  });
+
+  
+  // ─── REPORT LISTING MODAL ───────────────────────────────────────────────
+  const openReportBtn = document.getElementById('open-report-modal-btn');
+  const cancelReportBtn = document.getElementById('cancel-report-btn');
+  const closeReportModalBtn = document.getElementById('close-report-modal-btn');
+  const reportModal = document.getElementById('report-listing-modal');
+  const reportDetailsTextarea = document.getElementById('report-details');
+  const reportCharCount = document.getElementById('report-char-count');
+
+  function openReportDialog() {
+    if (!reportModal) return;
+    reportModal.classList.remove('hidden');
+    reportModal.classList.add('flex');
+    reportModal.setAttribute('aria-hidden', 'false');
+    document.getElementById('report-reason')?.focus();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeReportDialog() {
+    if (!reportModal) return;
+    reportModal.classList.add('hidden');
+    reportModal.classList.remove('flex');
+    reportModal.setAttribute('aria-hidden', 'true');
+    openReportBtn?.focus();
+    document.body.style.overflow = '';
+  }
+
+  openReportBtn?.addEventListener('click', openReportDialog);
+  cancelReportBtn?.addEventListener('click', closeReportDialog);
+  closeReportModalBtn?.addEventListener('click', closeReportDialog);
+  reportModal?.addEventListener('click', function(e) {
+    if (e.target === reportModal) closeReportDialog();
+  });
+
+  reportDetailsTextarea?.addEventListener('input', function() {
+    if (reportCharCount) {
+      reportCharCount.textContent = this.value.length;
+    }
+  });
+
+  // Global Escape key controller
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      if (lightboxModal && lightboxModal.getAttribute('aria-hidden') === 'false') {
+        closeLightbox();
+      }
+      if (deleteModal && deleteModal.getAttribute('aria-hidden') === 'false') {
+        closeDeleteDialog();
+      }
+      if (reportModal && reportModal.getAttribute('aria-hidden') === 'false') {
+        closeReportDialog();
+      }
+    }
+  });
+
+  // ─── RELATED PRODUCE CAROUSEL SCROLL BUTTONS ────────────────────────────
+  const relatedContainer = document.getElementById('related-scroll-container');
+  const scrollLeftBtn = document.getElementById('related-scroll-left');
+  const scrollRightBtn = document.getElementById('related-scroll-right');
+
+  scrollLeftBtn?.addEventListener('click', () => {
+    relatedContainer?.scrollBy({ left: -320, behavior: 'smooth' });
+  });
+
+  scrollRightBtn?.addEventListener('click', () => {
+    relatedContainer?.scrollBy({ left: 320, behavior: 'smooth' });
+  });
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if current_user.is_authenticated and product.farmer and product.farmer.latitude is not none and product.farmer.longitude is not none and maps_enabled %}
+<script src="{{ url_for('static', filename='js/maps-loader.js') }}"></script>
+<script>
+  (function() {
+    function initDetailFarmerMap() {
+      const container = document.getElementById('farmer-pin-map');
+      const skeleton = document.getElementById('farmer-pin-skeleton');
+      if (!container || !window.AgroMapsLoader || !window.AgroMapsLoader.isAvailable()) {
+        if (skeleton) skeleton.classList.add('hidden');
+        return;
+      }
+
+      window.AgroMapsLoader.load(['maps', 'marker']).then(() => {
+        if (skeleton) skeleton.classList.add('hidden');
+        const center = { lat: parseFloat('{{ product.farmer.latitude }}'), lng: parseFloat('{{ product.farmer.longitude }}') };
+        const map = new google.maps.Map(container, {
+          center: center,
+          zoom: 13,
+          mapId: window.AgroMapsLoader.getMapId() || undefined,
+          disableDefaultUI: false,
+          mapTypeControl: false,
+          streetViewControl: false,
+          gestureHandling: 'cooperative'
+        });
+
+        if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+          new google.maps.marker.AdvancedMarkerElement({
+            map: map,
+            position: center,
+            title: {{ (product.farmer.farm_name or product.farmer.name)|tojson }},
+            gmpDraggable: false
+          });
+        } else {
+          new google.maps.Marker({
+            map: map,
+            position: center,
+            title: {{ (product.farmer.farm_name or product.farmer.name)|tojson }},
+            draggable: false
+          });
+        }
+      }).catch(err => {
+        console.warn('[AgroLink] Detail map load error:', err);
+        if (skeleton) skeleton.classList.add('hidden');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDetailFarmerMap);
+    } else {
+      initDetailFarmerMap();
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}

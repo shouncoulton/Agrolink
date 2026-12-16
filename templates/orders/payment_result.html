@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% from 'components/icons.html' import icon %}
+
+{% block title %}Payment {{ 'Successful' if payment.status == 'success' else ('Failed' if payment.status == 'failed' else 'Result') }} — AgroLink{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center py-10 px-4 sm:px-6">
+  <div class="w-full max-w-lg bg-white rounded-3xl border border-bdr shadow-xl shadow-leaf-950/5 p-6 sm:p-10 text-center space-y-7">
+
+    {% if payment.status == 'success' %}
+      {# ── SUCCESS STATE ── #}
+      <div class="w-20 h-20 rounded-full bg-leaf-50 text-leaf border-4 border-leaf-100 flex items-center justify-center mx-auto shadow-sm">
+        {{ icon('check', size=40) }}
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-leaf-50 text-leaf text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-leaf"></span>
+          <span>Simulated Payment Complete</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          Payment Successful!
+        </h1>
+        <p class="text-xs sm:text-sm text-muted">
+          Your transaction has been confirmed and recorded on AgroLink.
+        </p>
+      </div>
+
+      {# Breakdown Details Card #}
+      <div class="bg-canvas rounded-2xl p-5 text-left space-y-3.5 border border-bdr text-xs sm:text-sm">
+        <div class="flex items-center justify-between pb-3 border-b border-bdr">
+          <span class="text-muted">Amount Paid</span>
+          <span class="font-extrabold text-ink text-base sm:text-lg">
+            Rs. {{ "{:,.2f}".format(payment.amount) }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Payment Method</span>
+          <span class="font-semibold text-ink flex items-center gap-1.5">
+            {{ icon('credit-card', size=16) }}
+            <span>{{ payment.card_brand or 'Card' }} •••• {{ payment.card_last4 or '••••' }}</span>
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Order Number</span>
+          <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="font-bold text-leaf hover:underline">
+            #{{ order.id }}
+          </a>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Transaction Reference</span>
+          <span class="font-mono text-xs font-semibold text-ink">{{ payment.txn_ref }}</span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Completed At</span>
+          <span class="text-xs text-ink font-medium">
+            {{ payment.completed_at.strftime('%b %d, %Y at %I:%M %p') if payment.completed_at else 'Just now' }}
+          </span>
+        </div>
+      </div>
+
+      {# Backup WhatsApp Confirmation Button for Buyer #}
+      {% if current_user.id == order.buyer_id and order.product and (order.product.farmer.whatsapp_number or order.product.farmer.phone) %}
+        {% set farmer_contact = order.product.farmer.whatsapp_number or order.product.farmer.phone %}
+        {% set wame_text = build_payment_confirm_buyer_wame_message(order, payment) %}
+        {% set wa_href = get_wa_link(farmer_contact, wame_text) %}
+        <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-left space-y-2">
+          <div class="flex items-center gap-2 text-emerald-950 font-bold text-xs sm:text-sm">
+            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              {{ icon('whatsapp', size=14) }}
+            </span>
+            <span>Direct WhatsApp Confirmation (Backup)</span>
+          </div>
+          <p class="text-xs text-emerald-800 leading-relaxed">
+            This opens WhatsApp so you can confirm to the farmer directly.
+          </p>
+          <a
+            href="{{ wa_href }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary bg-emerald-600 hover:bg-emerald-700 text-white w-full py-2.5 px-4 text-xs font-bold justify-center inline-flex items-center gap-2 shadow-xs touch-target"
+          >
+            {{ icon('whatsapp', size=15) }}
+            <span>Tell the farmer on WhatsApp</span>
+          </a>
+          <p class="text-[11px] text-emerald-700/80 italic">
+            The in-app notification remains the official record, because this message is sent from your phone and can be edited.
+          </p>
+        </div>
+      {% endif %}
+
+      {# Action Buttons #}
+      <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+        <a
+          href="{{ url_for('orders.order_receipt', order_id=order.id) }}"
+          class="btn-primary w-full sm:flex-1 py-3 px-4 text-xs sm:text-sm font-bold justify-center"
+        >
+          {{ icon('file-text', size=16) }}
+          <span>View receipt</span>
+        </a>
+        <a
+          href="{{ url_for('orders.index') }}"
+          class="btn-secondary w-full sm:flex-1 py-3 px-4 text-xs sm:text-sm font-semibold justify-center"
+        >
+          Back to my orders
+        </a>
+      </div>
+
+    {% elif payment.status == 'failed' %}
+      {# ── FAILED STATE ── #}
+      <div class="w-20 h-20 rounded-full bg-red-50 text-danger border-4 border-red-100 flex items-center justify-center mx-auto shadow-sm">
+        {{ icon('x', size=40) }}
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-danger text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-danger"></span>
+          <span>Payment Unsuccessful</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          Payment Failed
+        </h1>
+        <p class="text-xs sm:text-sm text-danger font-medium">
+          {{ payment.failure_reason or 'Your card was declined.' }}
+        </p>
+        <p class="text-xs text-muted">
+          {% if payment.failure_reason == 'Your card has expired.' %}
+            Please use a valid card or contact your bank.
+          {% elif payment.failure_reason == 'Your card has insufficient funds.' %}
+            Please use a different card.
+          {% elif payment.failure_reason == 'Your card was declined.' %}
+            Please try another card or contact your bank.
+          {% else %}
+            Please try another card or contact your bank.
+          {% endif %}
+        </p>
+      </div>
+
+      {# Breakdown Details Card #}
+      <div class="bg-canvas rounded-2xl p-5 text-left space-y-3.5 border border-bdr text-xs sm:text-sm">
+        <div class="flex items-center justify-between pb-3 border-b border-bdr">
+          <span class="text-muted">Card Number</span>
+          <span class="font-mono font-semibold text-ink">
+            **** **** **** {{ payment.card_last4 or '••••' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Expiry Date</span>
+          <span class="font-medium text-ink">
+            {{ payment.card_expiry or '—' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Method</span>
+          <span class="font-semibold text-ink flex items-center gap-1.5">
+            {{ icon('credit-card', size=16) }}
+            <span>{{ payment.card_brand or 'Card' }}</span>
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Order Reference</span>
+          <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="font-bold text-leaf hover:underline">
+            #{{ order.id }}
+          </a>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-muted">Transaction Reference</span>
+          <span class="font-mono text-xs font-semibold text-ink">{{ payment.txn_ref }}</span>
+        </div>
+
+        <div class="text-[11px] text-muted pt-2 border-t border-bdr text-center">
+          No money was deducted. You can try again with a valid payment method.
+        </div>
+      </div>
+
+      <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+        <form method="POST" action="{{ url_for('orders.initiate_payment', order_id=order.id) }}" class="w-full sm:flex-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-primary w-full py-3 px-4 text-xs sm:text-sm font-bold justify-center">
+            Try again
+          </button>
+        </form>
+        <a
+          href="{{ url_for('orders.order_detail', order_id=order.id) }}"
+          class="btn-secondary w-full sm:flex-1 py-3 px-4 text-xs sm:text-sm font-semibold justify-center"
+        >
+          Back to order
+        </a>
+      </div>
+
+    {% else %}
+      {# ── EXPIRED OR INITIATED STATE ── #}
+      <div class="w-20 h-20 rounded-full bg-amber-50 text-amber-600 border-4 border-amber-100 flex items-center justify-center mx-auto shadow-sm">
+        {{ icon('clock', size=40) }}
+      </div>
+
+      <div class="space-y-1.5">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          Session Expired
+        </h1>
+        <p class="text-xs sm:text-sm text-muted">
+          This payment session has expired or is no longer active.
+        </p>
+      </div>
+
+      <div class="pt-2">
+        <a
+          href="{{ url_for('orders.order_detail', order_id=order.id) }}"
+          class="btn-primary w-full py-3 px-4 text-xs sm:text-sm font-bold justify-center"
+        >
+          Return to Order #{{ order.id }}
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
